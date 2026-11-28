@@ -6,7 +6,6 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\StoreSettingsController;
-use App\Http\Controllers\CheckoutSuccessController;
 use App\Services\EventLogger;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -35,9 +34,6 @@ Route::get('/track', [App\Http\Controllers\Api\OrderLookupController::class, 'sh
 Route::get('/track/{token}', [App\Http\Controllers\Api\OrderLookupController::class, 'showPublic'])
     ->middleware('throttle:30,1')
     ->name('track.public');
-
-Route::get('/checkout/success/{code}', CheckoutSuccessController::class)
-    ->name('checkout.success');
 
 Route::get('/admin/login', [AuthController::class, 'showLoginForm'])->name('admin.login');
 Route::post('/admin/login', [AuthController::class, 'login'])->middleware('throttle:5,1')->name('admin.login.post');
