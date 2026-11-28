@@ -1,10 +1,12 @@
 <?php
 
 use App\Http\Controllers\Admin\AuthController;
+use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\StoreSettingsController;
+use App\Http\Controllers\CheckoutSuccessController;
 use App\Services\EventLogger;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -30,13 +32,18 @@ Route::get('/', function () {
 });
 
 Route::get('/track', [App\Http\Controllers\Api\OrderLookupController::class, 'showForm'])->name('track.form');
-Route::get('/track/{code}', [App\Http\Controllers\Api\OrderLookupController::class, 'showPublic'])->name('track.public');
+Route::get('/track/{token}', [App\Http\Controllers\Api\OrderLookupController::class, 'showPublic'])
+    ->middleware('throttle:30,1')
+    ->name('track.public');
+
+Route::get('/checkout/success/{code}', CheckoutSuccessController::class)
+    ->name('checkout.success');
 
 Route::get('/admin/login', [AuthController::class, 'showLoginForm'])->name('admin.login');
 Route::post('/admin/login', [AuthController::class, 'login'])->middleware('throttle:5,1')->name('admin.login.post');
 Route::post('/admin/logout', [AuthController::class, 'logout'])->name('admin.logout');
 
-Route::middleware(['auth', 'log.activity'])->prefix('admin')->group(function () {
+Route::middleware(['auth:admin', 'log.activity'])->prefix('admin')->group(function () {
     Route::get('/', [DashboardController::class, 'index']);
     Route::post('/settings', [StoreSettingsController::class, 'update'])->name('admin.settings.update');
 
@@ -51,7 +58,7 @@ Route::middleware(['auth', 'log.activity'])->prefix('admin')->group(function () 
             EventLogger::fail('backup.failed', [
                 'trigger' => 'web',
                 'exit_code' => $exitCode,
-                'user' => auth()->check() ? auth()->user()->email : null,
+                'user' => auth('admin')->check() ? auth('admin')->user()->email : null,
             ]);
             return response()->json([], 500);
         }
@@ -70,6 +77,14 @@ Route::middleware(['auth', 'log.activity'])->prefix('admin')->group(function () 
     Route::put('/products/{id}', [ProductController::class, 'update'])->whereNumber('id')->name('admin.products.update');
     Route::patch('/products/{id}', [ProductController::class, 'toggle'])->whereNumber('id')->name('admin.products.toggle');
     Route::delete('/products/{id}', [ProductController::class, 'destroy'])->whereNumber('id')->name('admin.products.delete');
+
+    Route::get('/categories', [CategoryController::class, 'index'])->name('admin.categories.index');
+    Route::post('/categories', [CategoryController::class, 'store'])->name('admin.categories.store');
+    Route::put('/categories/{id}', [CategoryController::class, 'update'])->whereNumber('id')->name('admin.categories.update');
+    Route::delete('/categories/{id}', [CategoryController::class, 'destroy'])->whereNumber('id')->name('admin.categories.destroy');
+    Route::post('/categories/merge', [CategoryController::class, 'merge'])->name('admin.categories.merge');
+    Route::patch('/categories/reorder', [CategoryController::class, 'reorder'])->name('admin.categories.reorder');
+
     Route::get('/activity-log', [App\Http\Controllers\Admin\ActivityLogController::class, 'index'])->name('admin.activity-log');
     Route::get('/system-log', [App\Http\Controllers\Admin\ActivityLogController::class, 'systemLog'])->name('admin.system-log');
     Route::patch('/products/reorder', [ProductController::class, 'reorder'])->name('admin.products.reorder');

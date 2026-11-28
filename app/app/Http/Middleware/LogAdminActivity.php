@@ -47,6 +47,7 @@ class LogAdminActivity
                 'route' => $routeName,
                 'description' => $this->buildDescription($request, $routeName),
             ]);
+
             return $response;
         }
 
@@ -56,12 +57,22 @@ class LogAdminActivity
 
         $description = $this->buildDescription($request, $routeName);
 
-        // 4xx/5xx means the mutation did not actually happen — do not write a
-        // success row into the audit table; still record the attempt so failed
-        // mutations are discoverable.
-        if ($response->getStatusCode() < 400) {
+        // A validation failure redirects back with HTTP 302, which would look
+        // like a success if only the status code were inspected. Check the
+        // flashed error bag as well so the audit trail never claims a rejected
+        // mutation succeeded.
+        $hasValidationErrors = false;
+
+        if ($request->hasSession()) {
+            $errors = $request->session()->get('errors');
+            $hasValidationErrors = $errors !== null && $errors->isNotEmpty();
+        }
+
+        $failed = $response->getStatusCode() >= 400 || $hasValidationErrors;
+
+        if (! $failed) {
             ActivityLog::create([
-                'user_email' => $request->user()?->email,
+                'user_email' => $request->user('admin')?->email,
                 'action' => $routeName,
                 'description' => $description,
                 'ip_address' => $request->ip(),
@@ -90,19 +101,23 @@ class LogAdminActivity
         switch ($routeName) {
             case 'admin.products.create':
                 $name = $request->input('name');
+
                 return $name ? "Menambahkan menu: {$name}" : $base;
             case 'admin.products.update':
             case 'admin.products.toggle':
             case 'admin.products.delete':
                 $id = $request->route('id');
                 $name = $request->input('name') ?? ($request->route('name') ?? 'ID '.$id);
+
                 return "{$base} ({$name})";
             case 'admin.orders.update':
                 $id = $request->route('id');
                 $status = $request->input('status');
+
                 return $base.": pesanan #{$id} → {$status}";
             case 'admin.settings.update':
                 $name = $request->input('store_name');
+
                 return $name ? "Mengubah pengaturan toko: {$name}" : 'Mengubah pengaturan toko';
             case 'admin.orders.export':
                 return 'Mengunduh daftar pesanan (CSV)';

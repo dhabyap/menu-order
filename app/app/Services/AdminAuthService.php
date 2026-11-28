@@ -2,39 +2,60 @@
 
 namespace App\Services;
 
-use App\Models\User;
+use App\Models\Admin;
 use Illuminate\Support\Facades\Hash;
 
 /**
- * Authenticates the single store admin against credentials kept in the
- * environment (ADMIN_EMAIL / ADMIN_PASSWORD), not the users table.
- *
- * The users row is only a session anchor so Laravel's "auth" middleware and
- * session guard keep working; it is created automatically on first login.
+ * Authenticates the store admin against:
+ * 1. admins table (preferred) with hashed passwords
+ * 2. Environment variables ADMIN_EMAIL / ADMIN_PASSWORD (legacy fallback)
  */
 class AdminAuthService
 {
     /**
-     * Attempt to authenticate the admin, logging them in on success.
+     * Attempt to authenticate the admin using admins table first,
+     * then fall back to environment variables.
      */
     public function attempt(string $email, string $password, bool $remember = false): bool
     {
-        if (! $this->credentialsMatch($email, $password)) {
+        // Try database-based auth first
+        if ($this->authenticateFromDatabase($email, $password, $remember)) {
+            return true;
+        }
+
+        // Fall back to environment-based auth (legacy)
+        if ($this->authenticateFromEnv($email, $password, $remember)) {
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * Authenticate against the admins table.
+     */
+    protected function authenticateFromDatabase(string $email, string $password, bool $remember): bool
+    {
+        $admin = Admin::where('email', $email)->first();
+
+        if (! $admin) {
             return false;
         }
 
-        auth()->login($this->resolveUser(), $remember);
+        if (! Hash::check($password, $admin->password)) {
+            return false;
+        }
+
+        auth()->guard('admin')->login($admin, $remember);
+        $admin->update(['last_login_at' => now()]);
 
         return true;
     }
 
     /**
-     * Compare the submitted credentials with the environment values.
-     *
-     * The stored password may be plain text or an already-hashed value; hashed
-     * values are verified through the Hash contract, plain text in constant time.
+     * Authenticate against environment variables (legacy).
      */
-    public function credentialsMatch(string $email, string $password): bool
+    protected function authenticateFromEnv(string $email, string $password, bool $remember): bool
     {
         $expectedEmail = (string) config('admin.email');
         $expectedPassword = (string) config('admin.password');
@@ -49,22 +70,41 @@ class AdminAuthService
 
         $emailMatches = hash_equals(strtolower($expectedEmail), strtolower($email));
 
-        return $emailMatches && $passwordMatches;
+        if (! $emailMatches || ! $passwordMatches) {
+            return false;
+        }
+
+        // Find or create admin in database (for session anchor)
+        $admin = Admin::where('email', $expectedEmail)->first();
+        if (! $admin) {
+            $admin = Admin::create([
+                'email' => $expectedEmail,
+                'password' => $expectedPassword,
+            ]);
+        }
+
+        auth()->guard('admin')->login($admin, $remember);
+        $admin->update(['last_login_at' => now()]);
+
+        return true;
     }
 
     /**
-     * Find or create the admin user row that backs the authenticated session.
-     *
-     * The canonical email comes from the environment so casing differences in
-     * the submitted value never create a duplicate row.
+     * Create a new admin user.
      */
-    protected function resolveUser(): User
+    public function createAdmin(string $email, string $password): Admin
     {
-        $email = (string) config('admin.email');
+        return Admin::create([
+            'email' => $email,
+            'password' => $password, // Will be hashed by model's cast
+        ]);
+    }
 
-        return User::firstOrCreate(
-            ['email' => $email],
-            ['name' => 'Administrator', 'password' => (string) config('admin.password')]
-        );
+    /**
+     * Update admin password.
+     */
+    public function updatePassword(Admin $admin, string $newPassword): void
+    {
+        $admin->update(['password' => $newPassword]);
     }
 }

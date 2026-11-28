@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\User;
+use App\Models\Admin;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -17,11 +17,13 @@ class AdminAuthenticationTest extends TestCase
 
     public function test_authenticated_user_can_open_dashboard(): void
     {
-        $this->actingAs(User::factory()->create())
+        $admin = Admin::create(['email' => 'dashboard@example.test', 'password' => 'secret-password']);
+
+        $this->actingAs($admin, 'admin')
             ->get('/admin')
             ->assertOk()
             ->assertSee('Dashboard Pengelola')
-            ->assertSee('Daftar Menu &amp; Ketersediaan Stok', false)
+            ->assertSee('Menu kedai')
             ->assertSee('Riwayat Pesanan');
     }
 
@@ -45,10 +47,8 @@ class AdminAuthenticationTest extends TestCase
             'password' => 'correct-password',
         ])->assertRedirect('/admin');
 
-        $this->assertAuthenticated();
-
-        // Baris users dibuat otomatis sebagai jangkar sesi.
-        $this->assertDatabaseHas('users', ['email' => 'admin@raciktea.test']);
+        $this->assertAuthenticatedAs(Admin::where('email', 'admin@raciktea.test')->first(), 'admin');
+        $this->assertDatabaseHas('admins', ['email' => 'admin@raciktea.test']);
     }
 
     public function test_login_is_case_insensitive_and_uses_canonical_email(): void
@@ -61,11 +61,9 @@ class AdminAuthenticationTest extends TestCase
             'password' => 'correct-password',
         ])->assertRedirect('/admin');
 
-        $this->assertAuthenticated();
-
-        // Baris users memakai email canonical dari env, bukan casing input.
-        $this->assertDatabaseHas('users', ['email' => 'Admin@RacikTea.test']);
-        $this->assertSame(1, User::count());
+        $this->assertAuthenticatedAs(Admin::where('email', 'Admin@RacikTea.test')->first(), 'admin');
+        $this->assertDatabaseHas('admins', ['email' => 'Admin@RacikTea.test']);
+        $this->assertSame(1, Admin::count());
     }
 
     public function test_login_fails_with_wrong_password(): void
