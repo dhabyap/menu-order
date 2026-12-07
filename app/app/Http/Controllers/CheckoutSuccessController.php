@@ -21,12 +21,13 @@ class CheckoutSuccessController extends Controller
             ->where('code', $code)
             ->firstOrFail();
 
-        $items = is_string($order->items) ? json_decode($order->items, true) : $order->items;
+        $items = (is_string($order->items) ? json_decode($order->items, true) : $order->items) ?? [];
 
         // Build the same message the old flow sent to WhatsApp
         $message = $this->buildWhatsAppMessage($order, $items);
 
-        $waUrl = "https://wa.me/{$order->whatsapp}?text=" . urlencode($message);
+        $whatsapp = $order->whatsapp ?? preg_replace('/\D/', '', (string) config('store.whatsapp', ''));
+        $waUrl = "https://wa.me/{$whatsapp}?text=" . urlencode($message);
 
         return view('checkout.success', [
             'order' => $order,
@@ -54,7 +55,7 @@ class CheckoutSuccessController extends Controller
 
         $msg = "*PESANAN BARU - {$storeName}*\n";
         $msg .= "Kode: *#{$order->code}*\n";
-        $msg .= "Waktu: " . now()->toLocaleString() . "\n";
+        $msg .= "Waktu: " . now()->format('d/m/Y H:i') . "\n";
         $msg .= "-------------------------------------\n";
         $msg .= "*Data Pemesan:*\n";
         $msg .= "Nama: *{$order->customer_name}*\n";
