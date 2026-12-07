@@ -1,9 +1,71 @@
-@extends('layouts.app')
+@php
+    $storeName = $storeName ?? (config('store.whatsapp_name') ?: 'Racik Tea');
+    $storeInitial = mb_substr($storeName, 0, 1);
+    $whatsappNumber = $order->whatsapp ?? preg_replace('/\D/', '', (string) config('store.whatsapp', ''));
+    $copyText = $message ?? (function () use ($order, $items, $storeName) {
+        $lines = [
+            "PESANAN BARU - {$storeName}",
+            "Kode: #{$order->code}",
+            'Waktu: ' . now()->format('d/m/Y H:i'),
+            '-------------------------------------',
+            'Data Pemesan:',
+            "Nama: {$order->customer_name}",
+            "No. HP: {$order->phone}",
+            'Layanan: ' . ucfirst((string) $order->service),
+        ];
+        if ($order->service === 'Antar' && !empty($order->address)) {
+            $lines[] = "Alamat: {$order->address}";
+        }
+        if (!empty($order->note)) {
+            $lines[] = "Catatan: {$order->note}";
+        }
+        $lines[] = '-------------------------------------';
+        $lines[] = 'Menu:';
+        foreach ($items as $item) {
+            $qty = $item['quantity'] ?? 1;
+            $opts = !empty($item['options']) ? ' (' . collect($item['options'])->implode(', ') . ')' : '';
+            $note = !empty($item['note']) ? " - {$item['note']}" : '';
+            $lineTotal = $item['subtotal'] ?? ($item['unit_price'] ?? 0) * $qty;
+            $lines[] = "• {$item['name']} x{$qty}{$opts}{$note} - Rp" . number_format($lineTotal, 0, ',', '.');
+        }
+        $lines[] = '-------------------------------------';
+        $lines[] = 'Subtotal: Rp' . number_format($order->subtotal, 0, ',', '.');
+        if ($order->service === 'Antar' && $order->service_fee > 0) {
+            $lines[] = 'Ongkos Antar: Rp' . number_format($order->service_fee, 0, ',', '.');
+        }
+        $lines[] = 'Total: Rp' . number_format($order->total, 0, ',', '.');
+        if ($order->service === 'Antar') {
+            $lines[] = 'Ongkos antar final dikonfirmasi via WhatsApp setelah pesanan masuk.';
+        }
+        $lines[] = "Pesanan tersimpan dengan kode {$order->code}. Terima kasih.";
+        return implode("\n", $lines);
+    })();
+@endphp
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Pesanan Tercatat · {{ $storeName }}</title>
+    <link rel="stylesheet" href="/assets/catalog/catalog.css">
+</head>
+<body>
+<div class="shell">
+    <header class="top" id="top">
+        <div class="brand">
+            <span class="mark" id="brandMark">{{ $storeInitial }}</span>
+            <div class="brand-text">
+                <span id="brandTitle">{{ $storeName }}</span>
+            </div>
+        </div>
+        <nav class="site-nav" aria-label="Navigasi utama">
+            <a href="/">Menu</a>
+            <a href="/track">Cek Pesanan</a>
+        </nav>
+    </header>
 
-@section('title', 'Pesanan Tercatat · {{ $storeName }}')
-
-@section('content')
-<div class="success-page">
+    <main class="success-page">
     <div class="success-header">
         <div class="success-icon" aria-hidden="true">✓</div>
         <h1>Pesanan Tercatat</h1>
@@ -97,39 +159,19 @@
         </button>
     </div>
 
+    @if($whatsappNumber !== '')
     <p class="success-fallback">
-        WhatsApp tidak terbuka? Hubungi <a href="https://wa.me/{{ $order->whatsapp }}">{{ $order->whatsapp }}</a>
+        WhatsApp tidak terbuka? Hubungi <a href="https://wa.me/{{ $whatsappNumber }}">{{ $whatsappNumber }}</a>
     </p>
+    @endif
+    </main>
 </div>
 
 <script>
+const ORDER_COPY_TEXT = @json($copyText);
+
 function copyOrderDetails() {
-    const text = `PESANAN BARU - {{ config('store.whatsapp_name') ?? 'Racik Tea' }}
-Kode: #{{ $order->code }}
-Waktu: {{ now()->toLocaleString() }}
--------------------------------------
-Data Pemesan:
-Nama: {{ $order->customer_name }}
-No. HP: {{ $order->phone }}
-Layanan: {{ ucfirst($order->service) }}
-{{ $order->service === 'Antar' && $order->address ? "Alamat: {$order->address}\n" : '' }}
-{{ $order->note ? "Catatan: {$order->note}\n" : '' }}
--------------------------------------
-Menu:
-{{ collect($items)->map(function($item) {
-    $opts = !empty($item['options']) ? " (".collect($item['options'])->implode(', ').")" : "";
-    $note = !empty($item['note']) ? " - {$item['note']}" : "";
-    return "• {$item['name']} x{$item['quantity'] ?? 1}{$opts}{$note} - Rp".number_format($item['subtotal'] ?? ($item['unit_price'] ?? 0) * ($item['quantity'] ?? 1), 0, ',', '.');
-})->implode("\n") }}
-
--------------------------------------
-Subtotal: Rp{{ number_format($order->subtotal, 0, ',', '.') }}
-{{ $order->service === 'Antar' && $order->service_fee > 0 ? "Ongkos Antar: Rp".number_format($order->service_fee, 0, ',', '.')."\n" : '' }}
-Total: Rp{{ number_format($order->total, 0, ',', '.') }}
-{{ $order->service === 'Antar' ? "Ongkos antar final dikonfirmasi via WhatsApp setelah pesanan masuk.\n" : '' }}
-Pesanan tersimpan dengan kode {{ $order->code }}. Terima kasih.`;
-
-    navigator.clipboard.writeText(text).then(function() {
+    navigator.clipboard.writeText(ORDER_COPY_TEXT).then(function() {
         const btn = document.querySelector('button[onclick="copyOrderDetails()"]');
         const original = btn.innerHTML;
         btn.innerHTML = '<span aria-hidden="true">✓</span> Tersalin';
@@ -139,4 +181,5 @@ Pesanan tersimpan dengan kode {{ $order->code }}. Terima kasih.`;
     });
 }
 </script>
-@endsection
+</body>
+</html>
