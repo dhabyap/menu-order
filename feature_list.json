@@ -1,0 +1,643 @@
+[
+  {
+    "id": "F-001",
+    "description": "Endpoint konfigurasi toko mengembalikan identitas toko, ongkir default, dan status jam buka/tutup",
+    "passes": false,
+    "acceptance_criteria": [
+      "GET /api/store-config mengembalikan HTTP 200 dengan key store_name, whatsapp, delivery_fee, dan is_open",
+      "Perubahan store_settings di database langsung tercermin pada response GET /api/store-config"
+    ],
+    "verified_by": "app/tests/Feature/ApiContractTest.php"
+  },
+  {
+    "id": "F-002",
+    "description": "Autentikasi admin menggunakan kredensial env, regenerasi session, dan proteksi middleware auth:admin",
+    "passes": false,
+    "acceptance_criteria": [
+      "POST /admin/login dengan kredensial valid mengarahkan ke /admin dan meregenerasi session ID",
+      "POST /admin/login dengan kredensial salah ditolak tanpa membuat sesi admin",
+      "Akses ke seluruh route /admin/* tanpa sesi admin diarahkan ke /admin/login atau HTTP 401/403"
+    ],
+    "verified_by": "app/tests/Feature/AdminAuthenticationTest.php"
+  },
+  {
+    "id": "F-003",
+    "description": "Rate limiting pada endpoint login admin dan pencatatan event throttled",
+    "passes": false,
+    "acceptance_criteria": [
+      "Lebih dari 5 percobaan POST /admin/login per menit mengembalikan HTTP 429",
+      "Event admin.login.throttled tercatat di tabel event_logs saat terkena rate limit"
+    ],
+    "verified_by": "app/tests/Feature/EventLogTest.php"
+  },
+  {
+    "id": "F-004",
+    "description": "Pemisahan total antarmuka dan akses admin dari halaman katalog pelanggan",
+    "passes": false,
+    "acceptance_criteria": [
+      "Halaman / untuk pengunjung non-admin tidak merender tombol, navigasi, atau panel kelola admin",
+      "Tidak ada password atau kredensial admin di HTML maupun JavaScript publik"
+    ],
+    "verified_by": "app/tests/Feature/AdminAuthenticationTest.php"
+  },
+  {
+    "id": "F-005",
+    "description": "Logout admin membatalkan sesi, meregenerasi CSRF token, dan mencabut akses dashboard",
+    "passes": false,
+    "acceptance_criteria": [
+      "POST /admin/logout mengarahkan ke /admin/login dan menginvalidasi sesi aktif",
+      "Request berikutnya ke GET /admin setelah logout ditolak dan diarahkan ke login"
+    ],
+    "verified_by": "app/tests/Feature/AdminAuthenticationTest.php"
+  },
+  {
+    "id": "F-006",
+    "description": "Endpoint katalog produk mengembalikan daftar menu, kategori, opsi racikan, dan flag ketersediaan",
+    "passes": false,
+    "acceptance_criteria": [
+      "GET /api/products mengembalikan HTTP 200 dengan array produk termasuk field id, name, price, available, options, dan image_url",
+      "Produk tetap memiliki struktur kategori dan label yang valid meskipun katalog kosong"
+    ],
+    "verified_by": "app/tests/Feature/ApiContractTest.php"
+  },
+  {
+    "id": "F-007",
+    "description": "Tampilan katalog pelanggan dengan pencarian kata kunci dan filter kategori",
+    "passes": false,
+    "acceptance_criteria": [
+      "Halaman GET / merender katalog produk dengan input pencarian dan chip filter kategori",
+      "Mengetik kata kunci atau memilih kategori menyaring daftar produk secara akurat tanpa reload halaman"
+    ],
+    "verified_by": "tests/E2E/catalog-filter.spec.ts"
+  },
+  {
+    "id": "F-008",
+    "description": "Penanda produk habis (badge Habis) dan penonaktifan tombol pesan di katalog pelanggan",
+    "passes": false,
+    "acceptance_criteria": [
+      "Produk dengan available = false menampilkan badge 'Habis' dan class product-unavailable",
+      "Tombol tambah/pesan pada produk habis berstatus disabled dan tidak membuka modal racikan"
+    ],
+    "verified_by": "app/tests/Feature/ApiContractTest.php"
+  },
+  {
+    "id": "F-009",
+    "description": "Modal penyesuaian opsi racikan (ukuran, tingkat kemanisan, topping) dengan kalkulasi harga live",
+    "passes": false,
+    "acceptance_criteria": [
+      "Memilih opsi racikan dan mengubah kuantitas memperbarui total harga tombol CTA secara real-time",
+      "Item dengan kombinasi opsi racikan berbeda masuk ke keranjang sebagai entri terpisah"
+    ],
+    "verified_by": "tests/E2E/product-customization.spec.ts"
+  },
+  {
+    "id": "F-010",
+    "description": "Keranjang belanja pelanggan (tambah, ubah jumlah, hapus, catatan per item, pilih layanan ambil/antar)",
+    "passes": false,
+    "acceptance_criteria": [
+      "Pelanggan dapat mengubah kuantitas, menghapus item, dan mengosongkan keranjang",
+      "Data keranjang dan profil pemesan tersimpan di localStorage dan dipulihkan saat halaman dimuat ulang"
+    ],
+    "verified_by": "tests/E2E/cart.spec.ts"
+  },
+  {
+    "id": "F-011",
+    "description": "Checkout API menghitung ulang harga, opsi racikan, dan total di server serta menolak manipulasi harga",
+    "passes": false,
+    "acceptance_criteria": [
+      "POST /api/orders menghitung total dari harga produk dan opsi di database, mengabaikan total dari browser",
+      "POST /api/orders menolak produk dengan available = false atau opsi tidak valid dengan HTTP 422"
+    ],
+    "verified_by": "app/tests/Feature/ApiContractTest.php"
+  },
+  {
+    "id": "F-012",
+    "description": "Rate limiting pada endpoint checkout API untuk mencegah spam pesanan",
+    "passes": false,
+    "acceptance_criteria": [
+      "Request ke-11 dalam 1 menit dari IP yang sama ke POST /api/orders mengembalikan HTTP 429",
+      "Request ke-1 sampai ke-10 yang valid mengembalikan HTTP 201"
+    ],
+    "verified_by": "app/tests/Feature/ApiContractTest.php"
+  },
+  {
+    "id": "F-013",
+    "description": "Konfigurasi jam operasional toko dengan dukungan jadwal overnight dan timezone eksplisit",
+    "passes": false,
+    "acceptance_criteria": [
+      "StoreHours menggunakan config('store.timezone') dan mendukung jadwal lintas tengah malam seperti 20:00-02:00",
+      "StoreSettingsRequest mengizinkan open_time > close_time untuk jadwal overnight namun menolak open_time == close_time jika tidak valid",
+      "Checkout di luar jam operasional ditolak dengan pesan jelas berisi jam buka-tutup toko"
+    ],
+    "verified_by": "app/tests/Feature/Unit/StoreHoursTest.php"
+  },
+  {
+    "id": "F-014",
+    "description": "CRUD produk admin (tambah, edit, nonaktifkan/aktifkan, hapus) beserta validasi opsi racikan",
+    "passes": false,
+    "acceptance_criteria": [
+      "POST /admin/products dan PUT /admin/products/{id} memvalidasi nama, harga, kategori, dan struktur opsi racikan",
+      "PATCH /admin/products/{id} mengubah status available produk dan tercermin di GET /api/products"
+    ],
+    "verified_by": "app/tests/Feature/AdminCatalogTest.php"
+  },
+  {
+    "id": "F-015",
+    "description": "Siklus hidup upload, ganti, dan hapus gambar produk (JPEG/PNG/WebP maks 5 MB) secara konsisten",
+    "passes": false,
+    "acceptance_criteria": [
+      "Upload file non-gambar atau ukuran > 5 MB ditolak dengan HTTP 422",
+      "Gambar lama di storage public dihapus hanya setelah gambar baru atau remove_image berhasil tersimpan di DB"
+    ],
+    "verified_by": "app/tests/Feature/AdminCatalogTest.php"
+  },
+  {
+    "id": "F-016",
+    "description": "Pengurutan ulang (reorder) posisi menu produk oleh admin via endpoint reorder",
+    "passes": false,
+    "acceptance_criteria": [
+      "PATCH /admin/products/reorder menyimpan urutan sort_order baru ke database",
+      "GET /api/products mengembalikan produk sesuai urutan sort_order yang baru"
+    ],
+    "verified_by": "app/tests/Feature/AdminProductReorderTest.php"
+  },
+  {
+    "id": "F-017",
+    "description": "Manajemen kategori admin (CRUD, reorder drag-drop, merge kategori, proteksi hapus jika ada produk)",
+    "passes": false,
+    "acceptance_criteria": [
+      "Admin dapat membuat, mengubah, dan mengurutkan kategori melalui /admin/categories",
+      "POST /admin/categories/merge memindahkan seluruh produk ke kategori target dan menghapus kategori sumber",
+      "Menghapus kategori yang masih memiliki produk ditolak dengan pesan error jelas"
+    ],
+    "verified_by": "app/tests/Feature/AdminCategoryReorderTest.php"
+  },
+  {
+    "id": "F-018",
+    "description": "Pengaturan toko admin mencakup identitas toko, nomor WhatsApp, dan validasi URL peta/koordinat",
+    "passes": false,
+    "acceptance_criteria": [
+      "StoreSettingsRequest memvalidasi store_maps_url harus HTTPS dari domain google.com/maps atau openstreetmap.org",
+      "Validasi koordinat mewajibkan latitude (-90..90) dan longitude (-180..180) berpasangan serta menggenerate URL Google Maps jika kosong"
+    ],
+    "verified_by": "app/tests/Feature/AdminCatalogTest.php"
+  },
+  {
+    "id": "F-019",
+    "description": "Token pelacakan privat pesanan dan halaman publik /track/{token} tanpa menampilkan PII",
+    "passes": false,
+    "acceptance_criteria": [
+      "OrderService menyimpan tracking_token_hash (SHA-256) dan tracking_token_encrypted tanpa kolom plaintext",
+      "GET /track/{token} dibatasi throttle 30 req/menit dan hanya menampilkan nama tersamar (B***), item, total, dan timeline tanpa telepon/alamat",
+      "Token tidak valid mengembalikan halaman 404"
+    ],
+    "verified_by": "app/tests/Feature/PublicOrderTrackingTest.php"
+  },
+  {
+    "id": "F-020",
+    "description": "Lookup riwayat pesanan pelanggan via nomor WhatsApp dengan verifikasi OTP",
+    "passes": false,
+    "acceptance_criteria": [
+      "POST /api/orders/lookup/otp membuat kode OTP 6 digit berlaku 10 menit dengan cooldown 60 detik",
+      "POST /api/orders/lookup menolak request tanpa OTP valid atau setelah 3x percobaan salah",
+      "Response lookup hanya mengembalikan kode, layanan, status, total, dan tanggal tanpa item maupun PII"
+    ],
+    "verified_by": "app/tests/Feature/OrderLookupTest.php"
+  },
+  {
+    "id": "F-021",
+    "description": "Integrasi pengiriman kode OTP ke penyedia WhatsApp/SMS pada OtpService::deliver() untuk production",
+    "passes": false,
+    "acceptance_criteria": [
+      "OtpService::deliver() mengirim kode OTP melalui gateway WhatsApp/SMS terkonfigurasi pada environment non-local",
+      "Kegagalan pengiriman OTP dicatat sebagai event gagal dan mengembalikan pesan error aman ke pelanggan"
+    ],
+    "verified_by": "app/tests/Feature/OrderLookupTest.php"
+  },
+  {
+    "id": "F-022",
+    "description": "State machine transisi status pesanan dan pencatatan alasan pembatalan wajib",
+    "passes": false,
+    "acceptance_criteria": [
+      "OrderStatus::canTransition() hanya mengizinkan pending->processing->completed dan pending/processing->cancelled",
+      "Transisi ke cancelled wajib menyertakan alasan pembatalan minimal 10 karakter dan tercatat beserta aktor dan waktu"
+    ],
+    "verified_by": "app/tests/Feature/AdminOrderProcessingTest.php"
+  },
+  {
+    "id": "F-023",
+    "description": "Export pesanan ke CSV dengan proteksi formula injection dan encoding UTF-8 BOM",
+    "passes": false,
+    "acceptance_criteria": [
+      "GET /admin/orders/export menghasilkan file CSV UTF-8 BOM dengan header kolom pesanan Indonesia",
+      "Sel teks yang diawali =, +, -, atau @ di-escape dengan awalan apostrof sebelum fputcsv"
+    ],
+    "verified_by": "app/tests/Feature/AdminOrderProcessingTest.php"
+  },
+  {
+    "id": "F-024",
+    "description": "Pagination server-side, filter status/tanggal/pencarian, dan agregasi SQL pada dashboard pesanan admin",
+    "passes": false,
+    "acceptance_criteria": [
+      "Dashboard dan GET /admin/orders/table memuat maksimal 20 pesanan per halaman dengan pagination",
+      "Filter status, rentang tanggal, dan pencarian nama/telepon/kode bekerja pada query database",
+      "Ringkasan total pesanan, omzet, dan jumlah per status dihitung via agregat SQL, bukan koleksi PHP"
+    ],
+    "verified_by": "app/tests/Feature/AdminOrderProcessingTest.php"
+  },
+  {
+    "id": "F-025",
+    "description": "Detail pesanan admin di modal/endpoint /admin/orders/{id} beserta rincian item dan snapshot ongkir",
+    "passes": false,
+    "acceptance_criteria": [
+      "GET /admin/orders/{id} mengembalikan JSON rincian pemesan, item racikan, subtotal, ongkir, dan status",
+      "Akses tanpa sesi admin ditolak dengan redirect login atau HTTP 401"
+    ],
+    "verified_by": "app/tests/Feature/AdminOrderDetailTest.php"
+  },
+  {
+    "id": "F-026",
+    "description": "Activity log admin yang hanya mencatat aksi mutasi yang berhasil dan tidak mencatat kegagalan validasi sebagai sukses",
+    "passes": false,
+    "acceptance_criteria": [
+      "Middleware LogAdminActivity mencatat aksi POST/PUT/PATCH/DELETE admin yang sukses ke activity_logs",
+      "Request yang gagal validasi (HTTP 302 dengan error bag sesi) tidak dicatat sebagai admin.action.success",
+      "Request GET ke dashboard tidak menambah baris activity_logs"
+    ],
+    "verified_by": "app/tests/Feature/AdminActivityLogTest.php"
+  },
+  {
+    "id": "F-027",
+    "description": "System event log terstruktur untuk audit aksi kritikal dan pelacakan error",
+    "passes": false,
+    "acceptance_criteria": [
+      "EventLogger mencatat event sukses dan gagal ke tabel event_logs",
+      "Halaman GET /admin/system-log menampilkan daftar event terbaru untuk admin terautentikasi"
+    ],
+    "verified_by": "app/tests/Feature/EventLogTest.php"
+  },
+  {
+    "id": "F-028",
+    "description": "Backup database otomatis dan manual dengan fallback PHP dump serta fitur download dan restore",
+    "passes": false,
+    "acceptance_criteria": [
+      "Command backup:database membuat file .sql di storage dengan fallback pure PHP jika mysqldump tidak tersedia",
+      "Backup lebih dari 7 hari (atau sesuai retensi) dibersihkan otomatis dan dapat diunduh lewat /admin/backups/download/{filename}",
+      "Command backup:restore mendukung pemulihan aman dengan flag --confirm"
+    ],
+    "verified_by": "app/tests/Feature/DatabaseBackupTest.php"
+  },
+  {
+    "id": "F-029",
+    "description": "Backup offsite database ke storage cloud (S3/GCS) dan runbook pemulihan",
+    "passes": false,
+    "acceptance_criteria": [
+      "Command backup mendukung opsi --disk=s3 untuk mengunggah hasil dump ke storage offsite",
+      "Dokumentasi prosedur backup dan restore tersedia di docs/BACKUP_RESTORE.md"
+    ],
+    "verified_by": "app/tests/Feature/DatabaseBackupTest.php"
+  },
+  {
+    "id": "F-030",
+    "description": "Perhitungan estimasi ongkir berbasis jarak rute jalan (Nominatim + OSRM) dengan validasi server-side",
+    "passes": false,
+    "acceptance_criteria": [
+      "POST /api/delivery-quote menghitung jarak rute jalan via Nominatim/OSRM dan mengembalikan quote_id terenkripsi",
+      "Checkout antar memvalidasi quote_id dan menghitung ongkir di server, mengabaikan angka ongkir dari browser",
+      "Checkout pickup tidak memanggil API geocoding/routing dan ongkir bernilai 0"
+    ],
+    "verified_by": "app/tests/Feature/DeliveryQuoteTest.php"
+  },
+  {
+    "id": "F-031",
+    "description": "Multi-provider fallback geocoding dan routing (Nominatim -> OpenCage -> Mapbox) serta keputusan fallback di server",
+    "passes": false,
+    "acceptance_criteria": [
+      "Jika provider geocoding utama gagal atau timeout, DeliveryQuoteService mencoba provider cadangan sesuai konfigurasi env",
+      "Fallback ke tarif dasar diputuskan oleh server dengan menandai is_estimate = true, distance_km = null, dan quote_source di order"
+    ],
+    "verified_by": "app/tests/Feature/DeliveryQuoteTest.php"
+  },
+  {
+    "id": "F-032",
+    "description": "Autocomplete saran alamat pengiriman (3-5 kandidat) saat alamat kurang lengkap pada checkout antar",
+    "passes": false,
+    "acceptance_criteria": [
+      "DeliveryQuoteService mengembalikan daftar suggestions maksimal 5 kandidat alamat ketika hasil geocoding lebih dari satu",
+      "Frontend merender daftar saran di #dq-suggestions agar pelanggan dapat memilih lokasi sebelum menghitung ongkir final"
+    ],
+    "verified_by": "app/tests/Feature/DeliveryQuoteTest.php"
+  },
+  {
+    "id": "F-033",
+    "description": "Validasi zona antar dan minimal order per area pengiriman",
+    "passes": false,
+    "acceptance_criteria": [
+      "Admin dapat mengonfigurasi daftar zona antar beserta ongkir dan minimal order di store_settings",
+      "Checkout antar menolak pesanan jika subtotal kurang dari min_order zona terpilih"
+    ],
+    "verified_by": "app/tests/Feature/DeliveryQuoteTest.php"
+  },
+  {
+    "id": "F-034",
+    "description": "Deduplikasi view produk per sesi per hari dan agregat analitik 7 hari / 30 hari",
+    "passes": false,
+    "acceptance_criteria": [
+      "POST /api/products/view menggunakan insertOrIgnore dengan unique index (product_id, session_id, view_date)",
+      "GET /api/products menyertakan views_7d dan views_30d selain view_count legacy",
+      "Filter 'Paling Dilihat' di katalog menggunakan views_7d/views_30d dengan label periode yang jelas"
+    ],
+    "verified_by": "app/tests/Feature/ApiContractTest.php"
+  },
+  {
+    "id": "F-035",
+    "description": "Fitur menu Rekomendasi (kurasi admin) dan Terlaris (agregat kuantitas pesanan valid 30 hari)",
+    "passes": false,
+    "acceptance_criteria": [
+      "Admin dapat menandai produk sebagai is_recommended pada form tambah/edit menu",
+      "GET /api/products mengirim is_recommended, sold_quantity, is_best_seller, dan best_seller_rank",
+      "Katalog menyediakan chip filter Semua, Rekomendasi, dan Terlaris yang dapat digabung dengan kategori dan pencarian"
+    ],
+    "verified_by": "app/tests/Feature/ApiContractTest.php"
+  },
+  {
+    "id": "F-036",
+    "description": "Halaman sukses checkout (/checkout/success/{code}) dengan tombol kirim WhatsApp dan salin rincian",
+    "passes": false,
+    "acceptance_criteria": [
+      "Setelah POST /api/orders berhasil, browser diarahkan ke /checkout/success/{code} alih-alih langsung membuka wa.me",
+      "Halaman menampilkan kode order, ringkasan, total, tombol 'Kirim ke WhatsApp', tombol 'Salin Rincian', dan nomor kontak fallback"
+    ],
+    "verified_by": "app/tests/Feature/ApiContractTest.php"
+  },
+  {
+    "id": "F-037",
+    "description": "Rincian breakdown ongkir transparan pada UI checkout (jarak estimasi, tarif dasar, tarif per km)",
+    "passes": false,
+    "acceptance_criteria": [
+      "Response /api/delivery-quote menyertakan distance_km, base_fee, per_km_fee, total_fee, dan is_estimate",
+      "UI checkout menampilkan rincian kalkulasi ongkir dan melakukan re-quote otomatis saat alamat berubah tanpa menghapus isi keranjang"
+    ],
+    "verified_by": "tests/E2E/delivery-quote.spec.ts"
+  },
+  {
+    "id": "F-038",
+    "description": "Redesign navigasi tab dashboard admin (Ringkasan, Menu, Pesanan, Pengaturan) dan shortcut kartu statistik",
+    "passes": false,
+    "acceptance_criteria": [
+      "Dashboard admin memisahkan konten ke dalam tab Ringkasan, Menu, Pesanan, dan Pengaturan tanpa reload halaman",
+      "Kartu statistik di Ringkasan dapat diklik untuk berpindah langsung ke tab Menu atau Pesanan"
+    ],
+    "verified_by": "tests/E2E/admin-dashboard.spec.ts"
+  },
+  {
+    "id": "F-039",
+    "description": "Pencarian dan filter cepat pada tab Menu serta filter status pada tab Pesanan di dashboard admin",
+    "passes": false,
+    "acceptance_criteria": [
+      "Tab Menu memiliki input pencarian nama/kategori yang menyaring baris tabel secara instan",
+      "Tab Pesanan memiliki filter status (Menunggu, Diproses, Selesai, Dibatalkan)"
+    ],
+    "verified_by": "tests/E2E/admin-dashboard.spec.ts"
+  },
+  {
+    "id": "F-040",
+    "description": "Aksesibilitas katalog dan modal (keyboard navigation, focus trap, label form, kontras >= 4.5:1, reduced motion)",
+    "passes": false,
+    "acceptance_criteria": [
+      "Kartu produk dapat dibuka menggunakan tombol Enter/Space dan modal mengunci fokus hingga ditutup dengan Escape",
+      "Seluruh input form memiliki label terkait, rasio kontras teks >= 4.5:1, dan animasi dinonaktifkan saat prefers-reduced-motion aktif"
+    ],
+    "verified_by": "tests/E2E/accessibility.spec.ts"
+  },
+  {
+    "id": "F-041",
+    "description": "Fallback dependensi eksternal lokal (font woff2 lokal, SortableJS lokal, link Google Maps fallback)",
+    "passes": false,
+    "acceptance_criteria": [
+      "Font lokal woff2 tersedia di public/fonts/ dan dimuat sebelum fallback eksternal",
+      "SortableJS di-bundle secara lokal di public/assets/admin/vendor/ tanpa bergantung pada CDN saat offline"
+    ],
+    "verified_by": "tests/E2E/offline-assets.spec.ts"
+  },
+  {
+    "id": "F-042",
+    "description": "Optimasi pengalaman mobile katalog (navigasi responsif, tinggi kartu ringkas, target sentuh >= 44px)",
+    "passes": false,
+    "acceptance_criteria": [
+      "Pada viewport 390px, navigasi utama dan filter kategori tetap dapat diakses tanpa overflow horizontal",
+      "Seluruh tombol interaktif pada katalog mobile memenuhi ukuran target sentuh minimal 44x44 px"
+    ],
+    "verified_by": "tests/E2E/mobile-responsive.spec.ts"
+  },
+  {
+    "id": "F-043",
+    "description": "Pembersihan arsitektur clean code: pemisahan controller, form request, service, dan partial Blade tanpa mengubah kontrak",
+    "passes": false,
+    "acceptance_criteria": [
+      "routes/api.php dan routes/web.php hanya memetakan route ke controller tanpa business logic closure",
+      "Seluruh tes karakterisasi API, admin, dan upload gambar tetap lulus dan Pint lolos tanpa pelanggaran style"
+    ],
+    "verified_by": "app/tests/Feature/ApiContractTest.php"
+  },
+  {
+    "id": "F-044",
+    "description": "SEO on-page katalog (meta description, canonical, OpenGraph, JSON-LD Schema.org, sitemap.xml, robots.txt, redirect www)",
+    "passes": false,
+    "acceptance_criteria": [
+      "Head catalog.blade.php memuat meta description, link canonical, tag OpenGraph og:*, dan script JSON-LD Restaurant",
+      "File public/sitemap.xml tersedia, robots.txt mencantumkan Sitemap, dan .htaccess me-redirect www ke non-www dengan 301"
+    ],
+    "verified_by": "app/tests/Feature/ApiContractTest.php"
+  },
+  {
+    "id": "F-045",
+    "description": "Security headers (X-Content-Type-Options, Referrer-Policy) dan Content-Security-Policy Report-Only",
+    "passes": false,
+    "acceptance_criteria": [
+      "Setiap response HTTP menyertakan header X-Content-Type-Options: nosniff dan Referrer-Policy: strict-origin-when-cross-origin",
+      "Header Content-Security-Policy-Report-Only aktif dan melaporkan pelanggaran ke /api/client-logs"
+    ],
+    "verified_by": "app/tests/Feature/ApiContractTest.php"
+  },
+  {
+    "id": "F-046",
+    "description": "Dukungan multi-akun admin dan role/staff berbasis tabel admins dengan password hash",
+    "passes": false,
+    "acceptance_criteria": [
+      "Tabel admins menyimpan id, email, password hash, role, dan last_login_at",
+      "Autentikasi memverifikasi password dengan Hash::check() dan mendukung lebih dari satu akun pengelola/staff"
+    ],
+    "verified_by": "app/tests/Feature/AdminAuthenticationTest.php"
+  },
+  {
+    "id": "F-047",
+    "description": "Tabel order_items terstruktur untuk snapshot item pesanan dan query analitik terlaris cepat",
+    "passes": false,
+    "acceptance_criteria": [
+      "OrderService menyimpan setiap item pesanan ke tabel order_items dengan product_id, name_snapshot, qty, unit_price, dan options_json",
+      "Query produk terlaris membaca agregat dari tabel order_items menggunakan index (product_id, created_at)"
+    ],
+    "verified_by": "app/tests/Feature/ApiContractTest.php"
+  },
+  {
+    "id": "F-048",
+    "description": "Endpoint health check /health dan command deteksi pesanan pending macet (> 1 jam)",
+    "passes": false,
+    "acceptance_criteria": [
+      "GET /health mengembalikan HTTP 200 dengan status koneksi DB dan ruang disk ketika sehat, atau 503 jika gagal",
+      "Command artisan check:stuck-orders mendeteksi pesanan berstatus pending lebih dari 1 jam dan mencatat alert"
+    ],
+    "verified_by": "app/tests/Feature/EventLogTest.php"
+  },
+  {
+    "id": "F-049",
+    "description": "Cetak struk / invoice digital pesanan dan tampilan antrian dapur (Kitchen Order System / KDS)",
+    "passes": false,
+    "acceptance_criteria": [
+      "Admin dapat membuka tampilan cetak struk pesanan berformat thermal/A4 dari detail pesanan",
+      "Tampilan antrian dapur menampilkan daftar pesanan aktif berstatus pending/processing secara terurut"
+    ],
+    "verified_by": "tests/E2E/admin-kds-receipt.spec.ts"
+  },
+  {
+    "id": "F-050",
+    "description": "Notifikasi suara/alert pesanan baru di dashboard admin",
+    "passes": false,
+    "acceptance_criteria": [
+      "Dashboard admin mendeteksi pesanan pending baru secara berkala dan menampilkan indikator visual/alert untuk pengelola",
+      "Pengelola dapat mengaktifkan atau membisukan notifikasi audio dari header dashboard"
+    ],
+    "verified_by": "tests/E2E/admin-notifications.spec.ts"
+  },
+  {
+    "id": "F-051",
+    "description": "Pembayaran online (QRIS / transfer bank / e-wallet) dengan status pembayaran terpisah dari status pesanan",
+    "passes": false,
+    "acceptance_criteria": [
+      "Checkout mendukung metode pembayaran online melalui payment gateway dengan callback webhook terverifikasi",
+      "Status pembayaran (unpaid/paid/refunded) tersimpan terpisah dari status pemrosesan pesanan"
+    ],
+    "verified_by": "app/tests/Feature/PaymentWebhookTest.php"
+  },
+  {
+    "id": "F-052",
+    "description": "Sistem voucher dan kode promo diskon pada checkout",
+    "passes": false,
+    "acceptance_criteria": [
+      "Admin dapat membuat kode promo dengan tipe potongan nominal atau persentase, masa berlaku, dan batas pemakaian",
+      "POST /api/orders memvalidasi kode promo di server dan mencatat nominal diskon pada snapshot pesanan"
+    ],
+    "verified_by": "app/tests/Feature/PromoVoucherTest.php"
+  },
+  {
+    "id": "F-053",
+    "description": "Akun pelanggan (register/login), daftar pesanan terhubung akun, favorit, dan tombol Pesan Lagi (re-order)",
+    "passes": false,
+    "acceptance_criteria": [
+      "Pelanggan dapat mendaftar, masuk, dan melihat daftar pesanan serta menu favorit miliknya",
+      "Tombol 'Pesan lagi' pada riwayat pesanan mengisi ulang keranjang sesuai item dan opsi racikan sebelumnya"
+    ],
+    "verified_by": "app/tests/Feature/CustomerAccountTest.php"
+  },
+  {
+    "id": "F-054",
+    "description": "Ulasan dan rating produk oleh pelanggan yang telah menyelesaikan pesanan",
+    "passes": false,
+    "acceptance_criteria": [
+      "Pelanggan dengan pesanan berstatus completed dapat mengirim rating 1-5 dan ulasan teks untuk produk terkait",
+      "Rata-rata rating dan jumlah ulasan tampil pada kartu dan modal detail produk di katalog"
+    ],
+    "verified_by": "app/tests/Feature/ProductReviewTest.php"
+  },
+  {
+    "id": "F-055",
+    "description": "Notifikasi otomatis WhatsApp ke pelanggan saat status pesanan berubah",
+    "passes": false,
+    "acceptance_criteria": [
+      "Perubahan status pesanan menjadi processing, completed, atau cancelled memicu pengiriman pesan WhatsApp ke pelanggan",
+      "Kegagalan kirim notifikasi tidak menggagalkan perubahan status pesanan di database dan tercatat di event_logs"
+    ],
+    "verified_by": "app/tests/Feature/AdminOrderProcessingTest.php"
+  },
+  {
+    "id": "F-056",
+    "description": "Import menu massal via CSV/Excel dan bulk edit harga/ketersediaan/hapus di dashboard admin",
+    "passes": false,
+    "acceptance_criteria": [
+      "Admin dapat mengunggah file CSV menu dan memvalidasi setiap baris sebelum menyimpan ke database",
+      "Admin dapat memilih beberapa produk sekaligus untuk mengubah ketersediaan, kategori, atau menghapus secara massal"
+    ],
+    "verified_by": "app/tests/Feature/AdminCatalogTest.php"
+  },
+  {
+    "id": "F-057",
+    "description": "Master template opsi racikan reusable agar admin tidak mengisi JSON opsi berulang per produk",
+    "passes": false,
+    "acceptance_criteria": [
+      "Admin dapat mengelola master grup opsi racikan (ukuran, gula, topping) dan menautkannya ke produk",
+      "Perubahan pada master opsi dapat diterapkan ke produk tertaut tanpa merusak snapshot pesanan lama"
+    ],
+    "verified_by": "app/tests/Feature/AdminCatalogTest.php"
+  },
+  {
+    "id": "F-058",
+    "description": "Dashboard analitik lanjutan (grafik penjualan mingguan/bulanan, produk terlaris, dan jam sibuk)",
+    "passes": false,
+    "acceptance_criteria": [
+      "Tab Ringkasan menampilkan grafik omzet harian/mingguan dan daftar produk terlaris berdasarkan periode",
+      "Data grafik bersumber dari query agregat pesanan valid (non-cancelled)"
+    ],
+    "verified_by": "app/tests/Feature/AdminOrderProcessingTest.php"
+  },
+  {
+    "id": "F-059",
+    "description": "Banner pengumuman promosi di bagian atas katalog dan mode gelap (dark mode) opsional",
+    "passes": false,
+    "acceptance_criteria": [
+      "Admin dapat mengatur teks dan status aktif banner pengumuman dari pengaturan toko",
+      "Pelanggan dapat mengaktifkan toggle dark mode dengan preferensi tersimpan di browser dan kontras tetap terjaga"
+    ],
+    "verified_by": "tests/E2E/catalog-theme-banner.spec.ts"
+  },
+  {
+    "id": "F-060",
+    "description": "Dukungan PWA (manifest + service worker offline shell) dan optimasi gambar otomatis (resize/WebP)",
+    "passes": false,
+    "acceptance_criteria": [
+      "Katalog menyediakan manifest.webmanifest dan service worker untuk caching aset statis dan mode offline dasar",
+      "Upload gambar produk otomatis di-resize dan dikonversi/kompresi tanpa merusak aspek rasio"
+    ],
+    "verified_by": "app/tests/Feature/AdminCatalogTest.php"
+  },
+  {
+    "id": "F-061",
+    "description": "Caching katalog produk dan konfigurasi toko dengan invalidasi otomatis saat admin melakukan perubahan",
+    "passes": false,
+    "acceptance_criteria": [
+      "GET /api/products dan GET /api/store-config membaca dari cache driver terkonfigurasi untuk mengurangi query DB berulang",
+      "Setiap mutasi produk, kategori, atau pengaturan toko di admin otomatis menghapus cache terkait"
+    ],
+    "verified_by": "app/tests/Feature/ApiContractTest.php"
+  },
+  {
+    "id": "F-062",
+    "description": "Pipeline E2E Playwright untuk alur pemesanan lengkap, skenario jaringan lambat, dan double-submit",
+    "passes": false,
+    "acceptance_criteria": [
+      "Suite Playwright menguji alur penuh dari buka katalog, kustomisasi racikan, keranjang, ongkir, hingga halaman sukses checkout",
+      "Suite menguji ketahanan terhadap double-click tombol checkout dan pemblokiran popup"
+    ],
+    "verified_by": "tests/E2E/checkout-flow.spec.ts"
+  },
+  {
+    "id": "F-063",
+    "description": "Pipeline CI GitHub Actions (Pint, PHPStan, PHPUnit, Vite build, migrate:fresh) dan runbook rilis",
+    "passes": false,
+    "acceptance_criteria": [
+      "Workflow .github/workflows/ci.yml menjalankan vendor/bin/pint --test, phpstan, php artisan test, dan npm run build",
+      "Dokumen docs/RELEASE.md mendokumentasikan langkah deploy staging/produksi dan prosedur rollback"
+    ],
+    "verified_by": ".github/workflows/ci.yml"
+  }
+]

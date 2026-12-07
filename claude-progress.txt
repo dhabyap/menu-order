@@ -1,0 +1,14 @@
+## What's done
+(kosong)
+
+## What's in progress
+(kosong)
+
+## Notes for next session
+Proyek diinisialisasi pada 2026-12-07.
+Stack: PHP 8.1 + Laravel 10 (folder app/), Blade + vanilla JS/CSS, Vite 5, SQLite (:memory: untuk test) / MySQL (produksi).
+Perintah dev: cd app && php artisan serve --host=127.0.0.1 --port=8000
+Perintah test: cd app && php artisan test
+Perintah lint: cd app && vendor/bin/pint --test
+feature_list.json berisi 63 fitur. Mulai dari fitur ID terkecil dengan passes:false (F-001).
+Catatan baseline: saat bootstrap, `php artisan test` melaporkan 83 passed dan 24 failed akibat perubahan WIP yang sudah ada di working tree (tidak diubah saat bootstrap).
