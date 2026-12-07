@@ -153,6 +153,49 @@ class ApiContractTest extends TestCase
             ->assertNotFound();
     }
 
+    public function test_product_view_is_deduplicated_per_session_per_day(): void
+    {
+        $this->seedProduct();
+
+        $session = ['X-Session-ID' => 'session-abc'];
+
+        $this->postJson('/api/products/view', ['product_id' => 'proto-1'], $session)
+            ->assertAccepted()
+            ->assertJson(['tracked' => true, 'counted' => true]);
+
+        // The same visitor refreshing must not count a second time.
+        $this->postJson('/api/products/view', ['product_id' => 'proto-1'], $session)
+            ->assertAccepted()
+            ->assertJson(['tracked' => true, 'counted' => false]);
+
+        $this->assertSame(1, (int) DB::table('product_views')->count());
+        $this->assertSame(1, (int) DB::table('products')->where('prototype_id', 'proto-1')->value('view_count'));
+
+        // A different visitor is counted.
+        $this->postJson('/api/products/view', ['product_id' => 'proto-1'], ['X-Session-ID' => 'session-xyz'])
+            ->assertAccepted()
+            ->assertJson(['counted' => true]);
+
+        $this->assertSame(2, (int) DB::table('product_views')->count());
+        $this->assertSame(2, (int) DB::table('products')->where('prototype_id', 'proto-1')->value('view_count'));
+    }
+
+    public function test_products_endpoint_exposes_period_view_counts(): void
+    {
+        $this->seedProduct();
+
+        \App\Models\ProductView::create([
+            'product_id' => 1,
+            'session_id' => 'session-a',
+            'view_date' => now()->toDateString(),
+            'count' => 1,
+        ]);
+
+        $this->getJson('/api/products')
+            ->assertOk()
+            ->assertJsonFragment(['views_7d' => 1, 'views_30d' => 1]);
+    }
+
     public function test_products_endpoint_includes_image_url(): void
     {
         Storage::fake('public');
@@ -443,7 +486,7 @@ class ApiContractTest extends TestCase
             ['key' => 'close_time', 'value' => '21:00', 'created_at' => now(), 'updated_at' => now()],
         ]);
 
-        $this->travelTo(now()->create(2026, 1, 1, 10, 0, 0));
+        $this->travelTo(\Carbon\Carbon::create(2026, 1, 1, 10, 0, 0, 'Asia/Jakarta'));
         $this->getJson('/api/store-config')
             ->assertOk()
             ->assertJson([
@@ -452,8 +495,10 @@ class ApiContractTest extends TestCase
                 'status_message' => 'Pesanan diproses selama jam operasional 08:00–21:00.',
             ]);
 
-        // 15:00 UTC is 22:00 in Jakarta, after the 21:00 closing time.
-        $this->travelTo(now()->create(2026, 1, 1, 15, 0, 0));
+        // 22:00 in the store timezone is after the 21:00 closing time. The
+        // instant is stated in the store timezone so the test does not depend
+        // on the server's own timezone.
+        $this->travelTo(\Carbon\Carbon::create(2026, 1, 1, 22, 0, 0, 'Asia/Jakarta'));
         $this->getJson('/api/store-config')
             ->assertOk()
             ->assertJson([

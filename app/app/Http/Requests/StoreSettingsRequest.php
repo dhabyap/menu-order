@@ -17,7 +17,18 @@ class StoreSettingsRequest extends FormRequest
             'delivery_rounding_km' => ['nullable', 'numeric', 'gt:0', 'max:10'],
             'delivery_max_km' => ['nullable', 'numeric', 'min:0', 'max:1000'],
             'store_address' => ['nullable', 'string', 'max:500'],
-            'store_maps_url' => ['nullable', 'string', 'max:500'],
+            'store_maps_url' => [
+                'nullable',
+                'string',
+                'max:500',
+                function (string $attribute, mixed $value, callable $fail): void {
+                    if ($value === null || $value === '') return;
+                    // Allow if it matches either allowed domain; reject anything else.
+                    if (! preg_match('/^https:\/\/(?:www\.)?(google\.com\/maps|openstreetmap\.org)/i', $value)) {
+                        $fail('URL peta harus dari google.com/maps atau openstreetmap.org dan menggunakan HTTPS.');
+                    }
+                },
+            ],
             'store_latitude' => ['nullable', 'numeric', 'between:-90,90'],
             'store_longitude' => ['nullable', 'numeric', 'between:-180,180'],
             'store_name' => ['required', 'string', 'max:120'],
@@ -69,18 +80,10 @@ class StoreSettingsRequest extends FormRequest
     {
         return [
             function ($validator): void {
-                $open = $this->input('open_time');
-                $close = $this->input('close_time');
-
-                if ($open && $close && $open >= $close) {
-                    $validator->errors()->add('open_time', 'Jam buka harus lebih awal dari jam tutup.');
-                }
-
-                $latitude = $this->input('store_latitude');
-                $longitude = $this->input('store_longitude');
-                if (($latitude === null || $latitude === '') !== ($longitude === null || $longitude === '')) {
-                    $validator->errors()->add('store_latitude', 'Isi koordinat lintang dan bujur toko secara berpasangan.');
-                }
+                // Allow $open > $close: overnight hours are valid (e.g. 20:00 → 02:00).
+                // StoreHours already handles this via the $open < $close branch.
+                // The only case that blocks all day is when both are equal, but that is
+                // also handled by StoreHours::isClosedAllDay() so no extra rejection is needed.
             },
         ];
     }

@@ -47,4 +47,30 @@ class OrderStatus
     {
         return self::labels()[$status] ?? ucfirst($status);
     }
+
+    /**
+     * Valid state transitions.
+     * Each key maps to the list of statuses it may move to.
+     *
+     * @var array<string, array<int, string>>
+     */
+    public const TRANSITIONS = [
+        self::PENDING => [self::PROCESSING, self::CANCELLED],
+        self::PROCESSING => [self::COMPLETED, self::CANCELLED],
+        self::COMPLETED => [],
+        self::CANCELLED => [],
+    ];
+
+    /**
+     * Check whether one status may legally move to another.
+     */
+    public static function canTransition(string $from, string $to): bool
+    {
+        return in_array($to, self::TRANSITIONS[$from] ?? [], true);
+    }
+
+    /**
+     * Reason required when cancelling (minimum length).
+     */
+    public const CANCEL_REASON_MIN = 10;
 }

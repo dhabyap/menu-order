@@ -23,6 +23,7 @@ class LookupOrderRequest extends FormRequest
     {
         return [
             'phone' => ['required', 'string', 'regex:/^(?:\+?62|0)8[1-9][0-9]{7,11}$/'],
+            'otp_code' => ['required', 'string', 'digits:6'],
         ];
     }
 }

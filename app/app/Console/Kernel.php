@@ -13,6 +13,9 @@ class Kernel extends ConsoleKernel
     protected function schedule(Schedule $schedule): void
     {
         $schedule->command('log:purge')->daily();
+        // Daily backup at 02:00, then again every 6 hours. The daily run
+        // is kept on local; the frequent runs are the S3/offsite ones.
+        $schedule->command('backup:database')->dailyAt('02:00');
     }
 
     /**

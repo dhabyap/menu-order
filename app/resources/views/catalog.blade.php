@@ -13,11 +13,9 @@
   <meta name="twitter:card" content="summary" />
   <meta name="twitter:title" content="{{ $settings['store_name'] ?? 'Toko' }} — Menu & Pesanan Cepat" />
   <meta name="twitter:description" content="{{ $settings['store_tagline'] ?? 'Telusuri menu yang tersedia dan sesuaikan pesanan sebelum dikirim via WhatsApp.' }}" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
-    rel="stylesheet" />
+  <link rel="preload" href="/css/fonts.css" as="style" />
+  <link rel="stylesheet" href="/css/fonts.css" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="/css/fonts.css"></noscript>
     <link rel="stylesheet" href="assets/catalog/catalog.css" />
 
 </head>
@@ -71,7 +69,11 @@
           <p class="store-origin-address" id="storeOriginAddress">{{ $settings['store_address'] ?? 'Alamat toko belum tersedia.' }}</p>
           <a class="store-origin-map" id="storeOriginMap" href="#" target="_blank" rel="noopener noreferrer" hidden>Lihat lokasi toko <span aria-hidden="true">↗</span></a>
           <div class="store-origin-map-frame" id="storeOriginMapFrame" hidden>
-            <iframe id="storeOriginMapEmbed" title="Peta lokasi toko" loading="lazy" referrerpolicy="no-referrer" allowfullscreen></iframe>
+            <iframe id="storeOriginMapEmbed" title="Peta lokasi toko" loading="lazy" referrerpolicy="no-referrer" allowfullscreen onerror="this.style.display='none';document.getElementById('mapFallback').style.display='block';"></iframe>
+            <div id="mapFallback" style="display:none;text-align:center;padding:12px 8px;background:var(--bg-soft);border-radius:8px;margin-top:8px;">
+              <p style="font-size:12px;color:var(--muted);margin:0 0 8px">Peta tidak dapat dimuat.</p>
+              <a id="mapFallbackLink" href="#" target="_blank" rel="noopener noreferrer" class="btn-sec-action" style="display:inline-block;text-decoration:none;">Buka di Google Maps ↗</a>
+            </div>
           </div>
           <span class="store-origin-note">Pemesanan dan pengantaran dimulai dari lokasi ini.</span>
         </div>
@@ -208,9 +210,15 @@
         <span id="cartSubtotal" style="font-weight: 600; font-variant-numeric: tabular-nums">Rp0</span>
       </div>
       <div id="deliveryRow"
-        style="display: none; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 6px">
-        <span>Ongkos Kirim <small id="deliveryDistanceLabel"></small></span>
-        <span style="font-weight: 600; font-variant-numeric: tabular-nums">Rp0</span>
+        style="display: none; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); margin-bottom: 6px">
+        <div style="display: flex; justify-content: space-between;">
+          <span>Ongkos Kirim <small id="deliveryDistanceLabel"></small></span>
+          <span id="deliveryFeeTotal" style="font-weight: 600; font-variant-numeric: tabular-nums">Rp0</span>
+        </div>
+        <div id="deliveryBreakdown" style="display: none; font-size: 11px; color: var(--muted); padding-left: 8px;">
+          <span id="deliveryBreakdownText"></span>
+          <span id="deliveryEstimateNote" style="color: var(--amber); margin-left: 4px;"></span>
+        </div>
       </div>
       <div
         style="display: flex; justify-content: space-between; font-size: 15px; font-weight: 700; color: var(--ink); margin-bottom: 14px">
@@ -248,13 +256,20 @@
           <label for="historyPhone">Nomor WhatsApp</label>
           <input type="tel" id="historyPhone" autocomplete="tel" inputmode="tel" placeholder="Contoh: 0812 3456 7890" />
         </div>
+        <div class="field" style="margin-bottom: 10px; display: none;" id="otpField">
+          <label for="historyOtp">Kode OTP (6 digit)</label>
+          <input type="text" id="historyOtp" autocomplete="one-time-code" inputmode="numeric" maxlength="6" placeholder="Masukkan kode OTP" />
+        </div>
         <div class="history-search-actions">
-          <button class="btn-primary-action" id="btnFindHistory" type="button">
+          <button class="btn-primary-action" id="btnFindHistory" type="button" style="display: none;">
             <span>Cari Pesanan</span>
           </button>
-          <button class="btn-sec-action" id="historyRefresh" type="button">Muat Ulang</button>
+          <button class="btn-sec-action" id="btnRequestOtp" type="button" style="display: none;">
+            <span>Kirim Kode OTP</span>
+          </button>
+          <button class="btn-sec-action" id="historyRefresh" type="button" style="display: none;">Muat Ulang</button>
         </div>
-        <p class="field-hint" style="margin: 10px 0 0">Pesanan ditampilkan berdasarkan nomor WhatsApp yang dipakai saat memesan.</p>
+        <p class="field-hint" style="margin: 10px 0 0">Pesanan ditampilkan berdasarkan nomor WhatsApp yang dipakai saat memesan. Kode OTP akan dikirim ke WhatsApp Anda.</p>
       </div>
 
       <p class="history-hint" id="historyHint" role="status" aria-live="polite"></p>

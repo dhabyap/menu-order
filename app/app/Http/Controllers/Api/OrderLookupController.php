@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\LookupOrderRequest;
+use App\Http\Requests\RequestOtpRequest;
 use App\Services\EventLogger;
+use App\Services\OtpService;
 use App\Support\OrderStatus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Response;
@@ -13,7 +15,7 @@ use Illuminate\Support\Facades\Schema;
 /**
  * Lets a customer look up their own orders by phone number.
  *
- * No customer account exists, so the phone number is the identity key.
+ * No customer account exists, so the phone number + OTP is the identity key.
  * The response is limited to fields a customer may see about their own order.
  */
 class OrderLookupController extends Controller
@@ -21,23 +23,74 @@ class OrderLookupController extends Controller
     /**
      * Maximum number of orders returned for a single lookup.
      */
-    private const LIMIT = 50;
+    private const LIMIT = 20;
+
+    public function __construct(private readonly OtpService $otp) {}
 
     /**
-     * Return the orders that belong to the given phone number.
+     * Request an OTP for the given phone number.
+     *
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function requestOtp(RequestOtpRequest $request)
+    {
+        $phone = $this->normalizePhone($request->validated()['phone']);
+
+        $code = $this->otp->generate($phone);
+
+        // The service refuses when the same phone number asks again too soon or
+        // too often — that is an abuse signal, not a server error.
+        if ($code === null) {
+            EventLogger::rejected('order.lookup.otp_throttled', [
+                'phone_masked' => self::maskPhonePublic($phone),
+            ]);
+
+            return Response::json([
+                'message' => 'Kode OTP baru saja dikirim. Tunggu sebentar sebelum meminta lagi.',
+            ], 429);
+        }
+
+        EventLogger::success('order.lookup.otp_requested', [
+            'phone_masked' => self::maskPhonePublic($phone),
+        ]);
+
+        $response = ['message' => 'Kode OTP telah dikirim ke WhatsApp Anda'];
+
+        // Only expose the code outside production, where no delivery channel
+        // exists yet. Production must never return it.
+        if (app()->environment('local', 'testing')) {
+            $response['otp_code'] = $code;
+        }
+
+        return Response::json($response);
+    }
+
+    /**
+     * Return the orders that belong to the given phone number (verified by OTP).
      *
      * @return \Illuminate\Http\JsonResponse
      */
     public function show(LookupOrderRequest $request)
     {
-        $phone = $this->normalizePhone($request->validated()['phone']);
+        $validated = $request->validated();
+        $phone = $this->normalizePhone($validated['phone']);
+        $otpCode = $validated['otp_code'];
+
+        if (! $this->otp->verify($phone, $otpCode)) {
+            EventLogger::rejected('order.lookup.failed', [
+                'phone_masked' => self::maskPhonePublic($phone),
+                'reason' => 'invalid_otp',
+            ]);
+
+            return Response::json(['message' => 'Kode OTP salah atau sudah kedaluwarsa'], 422);
+        }
 
         $rows = DB::table('orders')
             ->whereIn('phone', $this->phoneVariants($phone))
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->limit(self::LIMIT)
-            ->get(['code', 'service', 'status', 'total', 'service_fee', 'created_at', 'updated_at', 'items']);
+            ->get(['code', 'service', 'status', 'total', 'created_at', 'updated_at']);
 
         $orders = $rows->map(fn ($row) => [
             'code' => $row->code,
@@ -45,14 +98,12 @@ class OrderLookupController extends Controller
             'status' => $row->status,
             'status_label' => OrderStatus::label($row->status),
             'total' => (int) $row->total,
-            'service_fee' => (int) $row->service_fee,
             'created_at' => $row->created_at,
             'updated_at' => $row->updated_at,
-            'items' => $this->items($row->items),
         ])->values()->all();
 
         EventLogger::success('order.lookup', [
-            'phone_masked' => OrderLookupController::maskPhonePublic($phone),
+            'phone_masked' => self::maskPhonePublic($phone),
             'orders_found' => count($orders),
         ]);
 
@@ -105,14 +156,14 @@ class OrderLookupController extends Controller
     {
         $decoded = is_string($raw) ? json_decode($raw, true) : $raw;
 
-        if (!is_array($decoded)) {
+        if (! is_array($decoded)) {
             return [];
         }
 
         $items = [];
 
         foreach ($decoded as $item) {
-            if (!is_array($item)) {
+            if (! is_array($item)) {
                 continue;
             }
 
@@ -156,28 +207,26 @@ class OrderLookupController extends Controller
         ]);
     }
 
-    public function showPublic(string $code)
+    public function showPublic(string $token)
     {
         $settings = $this->settings();
-        EventLogger::success('track.viewed', ['code' => $code]);
+        EventLogger::success('track.viewed', ['token_hash' => hash('sha256', $token)]);
 
         $order = DB::table('orders')
-            ->where('code', $code)
+            ->where('tracking_token_hash', hash('sha256', $token))
             ->first([
-                'code', 'customer_name', 'phone', 'address', 'service', 'note',
+                'code', 'customer_name', 'service',
                 'subtotal', 'service_fee', 'total', 'status', 'items',
                 'delivery_distance_meters', 'created_at', 'updated_at',
             ]);
 
         if (! $order) {
-            return view('track-not-found', ['code' => $code, 'settings' => $settings]);
+            return view('track-not-found', ['code' => null, 'settings' => $settings]);
         }
 
         return view('track', [
             'code' => $order->code,
-            'name' => $order->customer_name,
-            'phone' => $order->phone,
-            'address' => $order->address,
+            'name' => $this->maskName($order->customer_name),
             'service' => $order->service,
             'subtotal' => (int) $order->subtotal,
             'service_fee' => (int) $order->service_fee,
@@ -188,9 +237,19 @@ class OrderLookupController extends Controller
             'delivery_distance_meters' => $order->delivery_distance_meters,
             'created_at' => $order->created_at,
             'updated_at' => $order->updated_at,
-            'note' => $order->note,
             'settings' => $settings,
         ]);
+    }
+
+    /**
+     * Mask a customer name for the public tracking page.
+     * Keeps only the first initial so the page is not a PII leak.
+     */
+    private function maskName(string $name): string
+    {
+        $first = explode(' ', trim($name))[0] ?? '';
+
+        return $first === '' ? '***' : mb_substr($first, 0, 1).'***';
     }
 
     /**

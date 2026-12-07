@@ -8,6 +8,8 @@
     let storeIsOpen = true;
     let storeStatusMessage = "";
     let storeStatusLabel = "Buka setiap hari";
+    let currentDeliveryQuote = null; // Store the current delivery quote for breakdown display
+    let deliveryQuoteTimeout = null; // Debounce timeout for quote API calls
     const defaultCheckoutHint = "Pesanan akan disimpan terlebih dahulu, lalu WhatsApp terbuka untuk mengirim rincian ke kedai.";
 
     function applyStoreStatus(config) {
@@ -48,9 +50,12 @@
           const delta = 0.008;
           const bbox = [longitude - delta, latitude - delta, longitude + delta, latitude + delta].join(",");
           originMapEmbed.src = `https://www.openstreetmap.org/export/embed.html?bbox=${encodeURIComponent(bbox)}&layer=mapnik&marker=${encodeURIComponent(`${latitude},${longitude}`)}`;
+          const mapFallbackLink = document.getElementById("mapFallbackLink");
+          const fallbackUrl = config.store_maps_url || `https://www.google.com/maps?q=${encodeURIComponent(`${latitude},${longitude}`)}`;
+          if (mapFallbackLink) mapFallbackLink.href = fallbackUrl;
           originMapFrame.hidden = false;
           if (originMap) {
-            originMap.href = config.store_maps_url || `https://www.google.com/maps?q=${encodeURIComponent(`${latitude},${longitude}`)}`;
+            originMap.href = fallbackUrl;
             originMap.hidden = false;
           }
         } else if (originMap && config.store_maps_url) {
@@ -110,7 +115,7 @@
       }
     }
     loadStoreConfig();
-    fetch("/api/products").then(r => r.ok ? r.json() : []).then(rows => { products = rows.filter((r) => !(r.available === false || r.available === 0 || r.available === "0" || r.available == null)).map(p => ({ id:p.id, name:p.name, category:p.category_name || p.category, desc:p.desc || "", price:Number(p.price), available:true, tone:p.tone || "green", icon:p.icon || "✿", imageUrl:p.image_url || "", labels:p.labels || [], groups:p.groups || [], isRecommended:Boolean(p.is_recommended), soldQuantity:Number(p.sold_quantity || 0), isBestSeller:Boolean(p.is_best_seller), bestSellerRank:p.best_seller_rank == null ? null : Number(p.best_seller_rank), viewCount:Number(p.view_count || 0) })); renderCategories(); renderSpecialFilters(); renderProducts(); }).catch(() => { products = []; renderCategories(); renderSpecialFilters(); renderProducts(); });
+    fetch("/api/products").then(r => r.ok ? r.json() : []).then(rows => { products = rows.filter((r) => !(r.available === false || r.available === 0 || r.available === "0" || r.available == null)).map(p => ({ id:p.id, name:p.name, category:p.category_name || p.category, desc:p.desc || "", price:Number(p.price), available:true, tone:p.tone || "green", icon:p.icon || "✿", imageUrl:p.image_url || "", labels:p.labels || [], groups:p.groups || [], isRecommended:Boolean(p.is_recommended), soldQuantity:Number(p.sold_quantity || 0), isBestSeller:Boolean(p.is_best_seller), bestSellerRank:p.best_seller_rank == null ? null : Number(p.best_seller_rank), viewCount:Number(p.view_count || 0), views7d:Number(p.views_7d || 0), views30d:Number(p.views_30d || 0) })); renderCategories(); renderSpecialFilters(); renderProducts(); }).catch(() => { products = []; renderCategories(); renderSpecialFilters(); renderProducts(); });
     const grid = document.getElementById("productGrid");
     if (grid && !products.length) { grid.innerHTML = Array.from({length:8}, () => `<div class="product-skeleton" aria-hidden="true"></div>`).join(""); }
     localStorage.removeItem("racik_cart_v2");
@@ -120,6 +125,7 @@
     let activeCategory = "Semua";
     let searchQuery = "";
     let specialFilter = "all"; // "all" | "recommended" | "best_seller" | "most_viewed"
+    let viewPeriod = "7d"; // "7d" | "30d" — only relevant when specialFilter === "most_viewed"
     let sortMode = "featured"; // "featured" | "name_asc" | "price_asc" | "price_desc"
     let service = profile.srv || "Ambil Sendiri";
     let currentCustomItem = null;
@@ -180,7 +186,7 @@
         { value: "all", label: "Semua" },
         { value: "recommended", label: "Rekomendasi" },
         { value: "best_seller", label: "Terlaris" },
-        ...(products.some((product) => product.viewCount > 0) ? [{ value: "most_viewed", label: "Paling Dilihat" }] : []),
+        ...(products.some((product) => product.views7d > 0) ? [{ value: "most_viewed", label: "Paling Dilihat" }] : []),
       ];
       container.innerHTML = filters
         .map(
@@ -188,6 +194,28 @@
             `<button type="button" class="special-filter-btn ${specialFilter === f.value ? "active" : ""}" data-filter="${esc(f.value)}" aria-pressed="${specialFilter === f.value}">${esc(f.label)}</button>`
         )
         .join("");
+
+      // If "most_viewed" is active, add a period selector (7 hari / 30 hari)
+      if (specialFilter === "most_viewed") {
+        const periodSelector = document.createElement("div");
+        periodSelector.className = "view-period-selector";
+        periodSelector.innerHTML = `
+          <span class="period-label">Periode:</span>
+          <div class="period-toggle" role="group" aria-label="Pilih periode popularitas">
+            <button type="button" class="period-btn ${viewPeriod === "7d" ? "active" : ""}" data-period="7d" aria-pressed="${viewPeriod === "7d"}">7 hari</button>
+            <button type="button" class="period-btn ${viewPeriod === "30d" ? "active" : ""}" data-period="30d" aria-pressed="${viewPeriod === "30d"}">30 hari</button>
+          </div>
+        `;
+        container.appendChild(periodSelector);
+        periodSelector.querySelectorAll(".period-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            viewPeriod = btn.dataset.period;
+            renderSpecialFilters();
+            renderProducts();
+          });
+        });
+      }
+
       container.querySelectorAll("[data-filter]").forEach((b) => {
         b.onclick = () => {
           specialFilter = b.dataset.filter;
@@ -315,7 +343,10 @@
       let filtered = products.filter((p) => {
         if (specialFilter === "recommended" && !p.isRecommended) return false;
         if (specialFilter === "best_seller" && !p.isBestSeller) return false;
-        if (specialFilter === "most_viewed" && !(p.viewCount > 0)) return false;
+        if (specialFilter === "most_viewed") {
+            const viewKey = viewPeriod === "30d" ? "views30d" : "views7d";
+            if (!(p[viewKey] > 0)) return false;
+        }
         if (activeCategory !== "Semua" && p.category !== activeCategory) return false;
         if (query && ![p.name, p.desc, p.category].some((value) => String(value || "").toLocaleLowerCase("id-ID").includes(query))) return false;
         return !featured.some((item) => item.id === p.id);
@@ -329,7 +360,8 @@
       } else if (sortMode === "price_desc") {
         filtered.sort((a, b) => b.price - a.price || a.name.localeCompare(b.name, "id"));
       } else if (sortMode === "most_viewed" || specialFilter === "most_viewed") {
-        filtered.sort((a, b) => (b.viewCount || 0) - (a.viewCount || 0) || a.name.localeCompare(b.name, "id"));
+        const viewKey = viewPeriod === "30d" ? "views30d" : "views7d";
+        filtered.sort((a, b) => (b[viewKey] || 0) - (a[viewKey] || 0) || a.name.localeCompare(b.name, "id"));
       } else if (sortMode === "best_seller" || specialFilter === "best_seller") {
         filtered.sort((a, b) => (a.bestSellerRank ?? Infinity) - (b.bestSellerRank ?? Infinity) || a.name.localeCompare(b.name, "id"));
       }
@@ -361,12 +393,13 @@
           if (p.isRecommended) badges.push(`<span class="product-badge product-badge--recommended">Rekomendasi</span>`);
           if (p.isBestSeller && p.bestSellerRank != null) badges.push(`<span class="product-badge product-badge--bestseller">Terlaris #${p.bestSellerRank}</span>`);
           const badgeHtml = badges.length ? `<div class="product-badges">${badges.join("")}</div>` : "";
-          return `<article class="product ${p.available ? "" : "product-unavailable"}">
-      <div class="prod-art ${p.tone || "green"} ${p.imageUrl ? "has-photo" : ""} ${p.available ? "clickable" : ""}" role="img" aria-label="${esc(p.name)}" ${p.available ? `onclick="openCustomize('${esc(p.id)}')"` : ""} tabindex="${p.available ? "0" : "-1"}" onkeydown="${p.available ? `event.key==='Enter'&&openCustomize('${esc(p.id)}')` : ''}">
+          const isAvailable = p.available !== false;
+      return `<article class="product ${isAvailable ? "" : "product-unavailable"}">
+      <div class="prod-art ${p.tone || "green"} ${p.imageUrl ? "has-photo" : ""} ${isAvailable ? "clickable" : ""}" role="button" aria-label="${esc(p.name)}" tabindex="0" onclick="openCustomize('${esc(p.id)}')" onkeydown="(event.key==='Enter'||event.key===' ')&&openCustomize('${esc(p.id)}')">
         ${p.imageUrl ? `<img class="prod-photo" src="${esc(p.imageUrl)}" alt="${esc(p.name)}" loading="lazy">` : ""}
         <span class="tag">${esc((p.labels || [])[0] || p.category)}</span>
         ${badgeHtml}
-        ${p.available ? `
+        ${isAvailable ? `
         <div class="steam-group">
           <div class="steam"></div><div class="steam"></div><div class="steam"></div>
         </div>
@@ -379,7 +412,7 @@
       <div class="prod-body">
         <div>
           <h3 class="prod-title">
-            <button class="prod-title-button" type="button" onclick="openCustomize('${esc(p.id)}')" aria-label="Lihat pilihan ${esc(p.name)}" ${p.available ? "" : "disabled"}>${esc(p.name)}</button>
+            <button class="prod-title-button" type="button" onclick="openCustomize('${esc(p.id)}')" aria-label="Lihat pilihan ${esc(p.name)}">${esc(p.name)}</button>
           </h3>
           <p class="desc">${esc(p.desc)}</p>
           <div class="meta-labels">${esc(p.category)} · ${(p.labels || []).join(" · ")}</div>
@@ -390,7 +423,7 @@
             <span class="price">${fmt(p.price)}</span>
           </div>
           <div class="card-actions">
-            ${p.available
+            ${isAvailable
               ? `
               <button class="btn-opt" type="button" onclick="openCustomize('${esc(p.id)}')" title="Kustomisasi" aria-label="Kustomisasi ${esc(p.name)}">⚙</button>
               ${inCartQty > 0
@@ -408,7 +441,9 @@
               `
               }
             `
-              : ""
+              : `
+              <span class="btn-disabled-hint" aria-hidden="true">Stok Habis</span>
+            `
             }
           </div>
         </div>
@@ -446,10 +481,116 @@
       }
     }
 
+    // --- Delivery Quote Functions ---
+    async function fetchDeliveryQuote(address) {
+      if (!address.trim()) return null;
+      
+      try {
+        const response = await fetch("/api/delivery-quote", {
+          method: "POST",
+          headers: { 
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          body: JSON.stringify({ address: address.trim() }),
+        });
+        
+        if (!response.ok) {
+          const error = await response.json();
+          console.warn("Delivery quote failed:", error.message);
+          return null;
+        }
+        
+        const quote = await response.json();
+        return quote;
+      } catch (error) {
+        console.warn("Delivery quote error:", error);
+        return null;
+      }
+    }
+
+    function formatDeliveryBreakdown(quote) {
+      if (!quote) return "";
+      
+      const distanceKm = quote.distance_km;
+      const fee = quote.fee;
+      const baseFee = quote.base_fee;
+      const includedKm = quote.included_km;
+      const feePerKm = quote.fee_per_km;
+      const billableKm = quote.billable_km;
+      const isEstimate = quote.is_estimate;
+      const isBaseFee = quote.is_base_fee;
+      
+      if (isBaseFee || distanceKm === null) {
+        return `Ongkir estimasi: ${fmt(baseFee)}`;
+      }
+      
+      // Format: "Jarak ~5.2 km • Ongkir: Rp 5.000 (Rp 3.000 + 2.2km × Rp 1.000)"
+      let breakdown = `Jarak ~${distanceKm} km • Ongkir: ${fmt(fee)}`;
+      
+      if (includedKm > 0 || feePerKm > 0) {
+        const additionalKm = billableKm > 0 ? billableKm : Math.max(0, distanceKm - includedKm);
+        if (additionalKm > 0 && feePerKm > 0) {
+          breakdown += ` (${fmt(baseFee)} + ${additionalKm}km × ${fmt(feePerKm)})`;
+        } else if (distanceKm <= includedKm) {
+          breakdown += ` (termasuk ${includedKm} km pertama)`;
+        }
+      }
+      
+      if (isEstimate) {
+        breakdown += " • Estimasi";
+      }
+      
+      return breakdown;
+    }
+
+    function updateDeliveryBreakdownDisplay(quote) {
+      const deliveryRow = document.getElementById("deliveryRow");
+      const deliveryDistanceLabel = document.getElementById("deliveryDistanceLabel");
+      const deliveryFeeTotal = document.getElementById("deliveryFeeTotal");
+      const deliveryBreakdown = document.getElementById("deliveryBreakdown");
+      const deliveryBreakdownText = document.getElementById("deliveryBreakdownText");
+      const deliveryEstimateNote = document.getElementById("deliveryEstimateNote");
+      
+      if (!quote) {
+        deliveryDistanceLabel.textContent = "";
+        deliveryFeeTotal.textContent = fmt(deliveryFeeConfigured);
+        deliveryBreakdown.style.display = "none";
+        return;
+      }
+      
+      // Update distance label
+      if (quote.distance_km !== null) {
+        deliveryDistanceLabel.textContent = `(~${quote.distance_km} km)`;
+      } else {
+        deliveryDistanceLabel.textContent = "";
+      }
+      
+      // Update fee total
+      deliveryFeeTotal.textContent = fmt(quote.fee);
+      
+      // Update breakdown
+      const breakdownText = formatDeliveryBreakdown(quote);
+      if (breakdownText) {
+        deliveryBreakdownText.textContent = breakdownText;
+        deliveryBreakdown.style.display = "block";
+      } else {
+        deliveryBreakdown.style.display = "none";
+      }
+      
+      // Show estimate note
+      if (quote.is_estimate) {
+        deliveryEstimateNote.textContent = "(Estimasi)";
+      } else {
+        deliveryEstimateNote.textContent = "";
+      }
+    }
+
     function updateCartUI() {
       const count = cart.reduce((s, x) => s + x.qty, 0);
       const subtotal = cart.reduce((s, x) => s + x.price * x.qty, 0);
-      const deliveryFee = service === "Antar" ? deliveryFeeConfigured : 0;
+      // Use quoted fee if available, otherwise fall back to configured fee
+      const deliveryFee = service === "Antar" ? (currentDeliveryQuote?.fee ?? deliveryFeeConfigured) : 0;
       const grandTotal = subtotal + deliveryFee;
 
       // Top header button
@@ -478,8 +619,10 @@
       document.getElementById("cartGrandTotal").textContent = fmt(grandTotal);
       document.getElementById("btnCheckoutTotal").textContent = fmt(grandTotal);
       document.getElementById("deliveryRow").style.display = service === "Antar" ? "flex" : "none";
-      document.querySelector("#deliveryRow span:last-child").textContent = fmt(deliveryFee);
-      document.getElementById("deliveryDistanceLabel").textContent = "";
+      
+      // Update delivery breakdown display
+      updateDeliveryBreakdownDisplay(service === "Antar" ? currentDeliveryQuote : null);
+      
       const checkoutButton = document.getElementById("btnCheckoutWA");
       checkoutButton.disabled = checkoutInFlight || count === 0 || !storeIsOpen;
       const checkoutHint = document.getElementById("checkoutHint");
@@ -572,16 +715,28 @@
     // --- Customization Modal ---
     function openCustomize(id, cartIndex = null) {
       const p = products.find((x) => x.id === id);
-      if (!p || !p.available) return;
+      if (!p) return;
       if (!p._viewTracked) {
         p._viewTracked = true;
+        // Generate or retrieve session ID for view deduplication
+        let sessionId = localStorage.getItem('catalog_session_id');
+        if (!sessionId) {
+          sessionId = crypto.randomUUID();
+          localStorage.setItem('catalog_session_id', sessionId);
+        }
         fetch('/api/products/view', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          headers: { 
+            'Content-Type': 'application/json', 
+            'Accept': 'application/json',
+            'X-Session-ID': sessionId
+          },
           body: JSON.stringify({ product_id: p.id }),
           keepalive: true,
         }).catch(() => {});
         p.viewCount = (p.viewCount || 0) + 1;
+        p.views7d = (p.views7d || 0) + 1;
+        p.views30d = (p.views30d || 0) + 1;
         renderSpecialFilters();
       }
 
@@ -613,10 +768,52 @@
       }
       document.getElementById("modalQtyVal").textContent = currentCustomQty;
       document.getElementById("customItemNote").value = editingItem?.note || "";
-      document.querySelector("#btnConfirmCustom span:first-child").textContent = editingItem ? "Simpan Perubahan" : "Tambah ke Pesanan";
+
+      const btnConfirm = document.getElementById("btnConfirmCustom");
+      const btnConfirmText = btnConfirm.querySelector("span:first-child");
+      const modalTotalPrice = document.getElementById("modalTotalPrice");
+      const modalQtyMinus = document.getElementById("modalQtyMinus");
+      const modalQtyPlus = document.getElementById("modalQtyPlus");
+      const customItemNote = document.getElementById("customItemNote");
+
+      // Handle unavailable products
+      const isAvailable = currentCustomItem.available !== false;
+      if (!isAvailable) {
+        btnConfirm.disabled = true;
+        btnConfirm.classList.add("btn-disabled");
+        modalQtyMinus.disabled = true;
+        modalQtyPlus.disabled = true;
+        customItemNote.disabled = true;
+        // Show "Habis" badge in modal
+        const existingBadge = btnConfirm.querySelector(".habis-badge");
+        if (!existingBadge) {
+          const badge = document.createElement("span");
+          badge.className = "habis-badge";
+          badge.textContent = " Habis";
+          badge.style.cssText = "background: var(--rose); color: white; padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 600; margin-left: 8px;";
+          btnConfirmText.appendChild(badge);
+        }
+      } else {
+        btnConfirm.disabled = false;
+        btnConfirm.classList.remove("btn-disabled");
+        modalQtyMinus.disabled = false;
+        modalQtyPlus.disabled = false;
+        customItemNote.disabled = false;
+        // Remove "Habis" badge if exists
+        const existingBadge = btnConfirm.querySelector(".habis-badge");
+        if (existingBadge) existingBadge.remove();
+      }
+
+      // Update button text with total price
+      recalcModalPrice();
+      if (editingItem) {
+        btnConfirmText.textContent = "Simpan Perubahan";
+      } else {
+        const totalText = modalTotalPrice.textContent || "Rp0";
+        btnConfirmText.textContent = `Tambah ke Keranjang — ${totalText}`;
+      }
 
       renderModalOptions();
-      recalcModalPrice();
 
       openLayer(document.getElementById("customModal"), document.getElementById("btnCloseModal"));
     }
@@ -666,7 +863,18 @@
         if (found) unit += found.price;
       });
       const total = unit * currentCustomQty;
-      document.getElementById("modalTotalPrice").textContent = fmt(total);
+      const totalFormatted = fmt(total);
+      document.getElementById("modalTotalPrice").textContent = totalFormatted;
+
+      // Update button text with total price (for non-editing mode)
+      const btnConfirmText = document.querySelector("#btnConfirmCustom span:first-child");
+      if (btnConfirmText && !btnConfirmText.textContent.includes("Simpan Perubahan")) {
+        // Remove any existing habis badge text
+        const baseText = btnConfirmText.textContent.replace(/\s*—.*$/, "").replace(/\s*Habis.*$/, "");
+        if (currentCustomItem.available !== false) {
+          btnConfirmText.textContent = `Tambah ke Keranjang — ${totalFormatted}`;
+        }
+      }
     }
 
     document.getElementById("modalQtyMinus").onclick = () => {
@@ -764,17 +972,23 @@
     const historyBackdrop = document.getElementById("historyBackdrop");
     const btnCloseHistory = document.getElementById("btnCloseHistory");
     const historyPhone = document.getElementById("historyPhone");
+    const historyOtp = document.getElementById("historyOtp");
+    const otpField = document.getElementById("otpField");
     const btnFindHistory = document.getElementById("btnFindHistory");
+    const btnRequestOtp = document.getElementById("btnRequestOtp");
     const historyRefresh = document.getElementById("historyRefresh");
     const historyList = document.getElementById("historyList");
     const historyHint = document.getElementById("historyHint");
     let lastHistoryPhone = "";
+    let otpRequested = false;
 
     function openHistory() {
       openLayer(historyDrawer, historyPhone);
+      resetOtpFlow();
       if (profile.phone) {
         historyPhone.value = profile.phone;
-        findHistory();
+        // Don't auto-search, wait for user to request OTP
+        historyHint.textContent = "Klik 'Kirim Kode OTP' untuk menerima kode verifikasi.";
       } else {
         historyHint.textContent = "Masukkan nomor WhatsApp kamu untuk melihat pesanan.";
       }
@@ -782,6 +996,24 @@
 
     function closeHistory() {
       closeLayer(historyDrawer);
+    }
+
+    function resetOtpFlow() {
+      otpRequested = false;
+      otpField.style.display = 'none';
+      historyOtp.value = '';
+      btnRequestOtp.style.display = 'inline-flex';
+      btnFindHistory.style.display = 'none';
+      historyRefresh.style.display = 'none';
+    }
+
+    function showOtpField() {
+      otpRequested = true;
+      otpField.style.display = 'block';
+      btnRequestOtp.style.display = 'none';
+      btnFindHistory.style.display = 'inline-flex';
+      historyRefresh.style.display = 'inline-flex';
+      historyOtp.focus();
     }
 
     btnCloseHistory.onclick = closeHistory;
@@ -792,18 +1024,24 @@
     };
     document.getElementById("footerOrderHistory").onclick = openHistory;
 
+    btnRequestOtp.onclick = requestOtp;
     btnFindHistory.onclick = findHistory;
     historyRefresh.onclick = () => {
       if (!lastHistoryPhone) {
         historyHint.textContent = "Cari pesanan terlebih dahulu.";
         return;
       }
+      resetOtpFlow();
       historyPhone.value = lastHistoryPhone;
-      findHistory();
+      historyHint.textContent = "Klik 'Kirim Kode OTP' untuk menerima kode verifikasi.";
     };
-    historyPhone.addEventListener("input", () => { historyHint.textContent = ""; });
+    historyPhone.addEventListener("input", () => { 
+      historyHint.textContent = "";
+      if (otpRequested) resetOtpFlow();
+    });
+    historyOtp.addEventListener("input", () => { historyHint.textContent = ""; });
 
-    async function findHistory() {
+    async function requestOtp() {
       const phone = normalizeIndonesianPhone(historyPhone.value.trim());
 
       if (!phone) {
@@ -813,14 +1051,68 @@
       }
 
       lastHistoryPhone = phone;
-      historyHint.textContent = "Mencari...";
+      historyHint.textContent = "Mengirim kode OTP...";
+      btnRequestOtp.disabled = true;
+
+      try {
+        const response = await fetch("/api/orders/lookup/otp", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Accept": "application/json" },
+          body: JSON.stringify({ phone }),
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.message || "Gagal mengirim kode OTP.");
+        }
+
+        // In development, OTP code is returned for testing
+        if (data.otp_code) {
+          historyHint.textContent = `Kode OTP (dev): ${data.otp_code}. Masukkan di kolom di bawah.`;
+        } else {
+          historyHint.textContent = "Kode OTP telah dikirim ke WhatsApp Anda. Masukkan kode di kolom di bawah.";
+        }
+        
+        showOtpField();
+      } catch (error) {
+        historyHint.textContent = error.message || "Gagal mengirim kode OTP. Coba lagi.";
+      } finally {
+        btnRequestOtp.disabled = false;
+      }
+    }
+
+    async function findHistory() {
+      const phone = normalizeIndonesianPhone(historyPhone.value.trim());
+      const otpCode = historyOtp.value.trim();
+
+      if (!phone) {
+        historyHint.textContent = "Masukkan nomor WhatsApp Indonesia yang valid, contoh 0812 3456 7890.";
+        historyPhone.focus();
+        return;
+      }
+
+      if (!otpRequested) {
+        historyHint.textContent = "Klik 'Kirim Kode OTP' terlebih dahulu.";
+        return;
+      }
+
+      if (!otpCode || otpCode.length !== 6) {
+        historyHint.textContent = "Masukkan kode OTP 6 digit.";
+        historyOtp.focus();
+        return;
+      }
+
+      lastHistoryPhone = phone;
+      historyHint.textContent = "Mencari pesanan...";
       historyList.innerHTML = "";
+      btnFindHistory.disabled = true;
 
       try {
         const response = await fetch("/api/orders/lookup", {
           method: "POST",
           headers: { "Content-Type": "application/json", "Accept": "application/json" },
-          body: JSON.stringify({ phone }),
+          body: JSON.stringify({ phone, otp_code: otpCode }),
         });
 
         const data = await response.json();
@@ -832,6 +1124,8 @@
         renderHistory(data.orders || []);
       } catch (error) {
         historyHint.textContent = error.message || "Gagal mencari pesanan. Coba lagi.";
+      } finally {
+        btnFindHistory.disabled = false;
       }
     }
 
@@ -864,54 +1158,10 @@
       `).join("");
     }
 
-    historyList.addEventListener("click", (event) => {
-      const toggle = event.target.closest(".history-detail-toggle");
-      if (!toggle) return;
-      const detailEl = document.getElementById(toggle.getAttribute("aria-controls"));
-      if (!detailEl) return;
-      const open = detailEl.hidden;
-      detailEl.hidden = !open;
-      toggle.textContent = open ? "Tutup detail" : "Lihat detail";
-      toggle.setAttribute("aria-expanded", String(open));
-    });
-
-    function orderDetailId(code) {
-      return `detail-${String(code || "").replace(/[^A-Za-z0-9_-]/g, "-")}`;
-    }
-
     function renderOrderCard(order) {
-      const itemsHtml = (order.items || []).map((item) => {
-        const options = Object.entries(item.options || {})
-          .map(([key, value]) => `${key}: ${value}`)
-          .join(" · ");
-        return `
-        <li class="history-item">
-          <span class="history-item-qty">x${esc(item.quantity)}</span>
-          <span class="history-item-name">${esc(item.name)}</span>
-          ${options ? `<span class="history-item-opts">${esc(options)}</span>` : ""}
-        </li>
-      `;
-      }).join("");
-
-      const detailId = orderDetailId(order.code);
-      const detailItemsHtml = (order.items || []).map((item) => {
-        const options = Object.entries(item.options || {})
-          .map(([key, value]) => `${key}: ${value}`)
-          .join(" · ");
-        return `
-        <div class="history-detail-row">
-          <span class="history-detail-name">x${esc(item.quantity)} ${esc(item.name)}${options ? ` — ${esc(options)}` : ""}</span>
-          <span class="history-detail-price">${fmt(item.subtotal || (item.unit_price || 0) * (item.quantity || 0))}</span>
-        </div>
-        <div class="history-detail-row history-detail-unit">
-          <span>Harga satuan</span>
-          <span>${fmt(item.unit_price)}</span>
-        </div>
-      `;
-      }).join("");
-
-      const showFee = order.service === "Antar" && Number(order.service_fee) > 0;
-
+      // The phone lookup response deliberately carries no line items and no
+      // tracking token (privacy), so the card only shows what it may show and
+      // points the customer at the WhatsApp link for the full detail.
       return `
         <div class="history-card">
           <div class="history-card-head">
@@ -923,9 +1173,9 @@
               <span class="history-service">${esc(order.service)}</span>
               <span class="history-badge history-badge-${esc(order.status)}">${esc(order.status_label)}</span>
             </div>
-            <ul class="history-items">${itemsHtml}</ul>
             <div class="history-total">Total: ${fmt(order.total)}</div>
-            <a class="history-detail-toggle" href="/track/${encodeURIComponent(order.code)}" data-order-detail-toggle data-code="${esc(order.code)}">Lihat detail</a>
+            <p class="history-hint">Rincian menu dan pelacakan tersedia di tautan yang dikirim melalui WhatsApp.</p>
+            <a class="history-detail-toggle" href="/track">Lacak pakai tautan WhatsApp</a>
           </div>
         </div>
       `;
@@ -996,6 +1246,28 @@
 
     document.getElementById("inputAddress").addEventListener("input", () => {
       clearAddressError();
+      
+      // Debounce delivery quote API call
+      clearTimeout(deliveryQuoteTimeout);
+      deliveryQuoteTimeout = setTimeout(async () => {
+        const address = document.getElementById("inputAddress").value.trim();
+        if (service === "Antar" && address) {
+          const quote = await fetchDeliveryQuote(address);
+          currentDeliveryQuote = quote;
+          updateDeliveryBreakdownDisplay(quote);
+          // Recalculate total with new delivery fee
+          const subtotal = cart.reduce((s, x) => s + x.price * x.qty, 0);
+          const deliveryFee = quote?.fee ?? deliveryFeeConfigured;
+          const grandTotal = subtotal + deliveryFee;
+          document.getElementById("cartGrandTotal").textContent = fmt(grandTotal);
+          document.getElementById("btnCheckoutTotal").textContent = fmt(grandTotal);
+          document.getElementById("floatTotal").textContent = fmt(grandTotal);
+        } else {
+          currentDeliveryQuote = null;
+          updateDeliveryBreakdownDisplay(null);
+        }
+      }, 800); // 800ms debounce
+      
       updateCartUI();
     });
 
@@ -1023,7 +1295,7 @@
       try { localStorage.removeItem("racik_checkout_token"); } catch {}
     }
 
-    function showWhatsAppFallback(url, code) {
+    function showWhatsAppFallback(url, code, trackingToken) {
       const feedback = document.getElementById("checkoutFeedback");
       feedback.replaceChildren();
 
@@ -1037,7 +1309,10 @@
       link.textContent = "Buka WhatsApp";
 
       const status = document.createElement("a");
-      status.href = `/track/${encodeURIComponent(code)}`;
+      // The private tracking token, not the short order code, is the key now.
+      status.href = trackingToken
+        ? `/track/${encodeURIComponent(trackingToken)}`
+        : `/track`;
       status.textContent = "Lihat status";
       status.style.marginLeft = "8px";
 
@@ -1108,13 +1383,6 @@
       const signature = JSON.stringify({ name, phone: normalizedPhone, service, address: addr, note, items: itemsPayload });
       const clientToken = createCheckoutToken(signature);
 
-      // Open the WhatsApp tab during the click so popup blockers do not reject it.
-      let whatsappWindow = null;
-      try {
-        whatsappWindow = window.open("", "_blank");
-        if (whatsappWindow) whatsappWindow.opener = null;
-      } catch {}
-
       checkoutInFlight = true;
       const checkoutButton = document.getElementById("btnCheckoutWA");
       const buttonLabel = checkoutButton.querySelector("span");
@@ -1144,9 +1412,6 @@
           throw new Error(message);
         }
       } catch (error) {
-        if (whatsappWindow) {
-          try { whatsappWindow.close(); } catch {}
-        }
         const message = error.message || "Pesanan gagal disimpan. Coba lagi.";
         showCheckoutFeedback(message);
         toast(message);
@@ -1157,52 +1422,17 @@
         updateCartUI();
       }
 
-      // The WhatsApp message is built from the server snapshot, never from client prices.
+      // Redirect to the success page instead of opening WhatsApp directly.
+      // The success page will show the order details and provide a "Kirim ke WhatsApp" button.
+      clearCheckoutToken();
+      closeCart();
+      cart = [];
+      saveAll();
+      updateCartUI();
+      renderProducts();
+
       const code = savedOrder.code;
-      const savedItems = Array.isArray(savedOrder.items) && savedOrder.items.length ? savedOrder.items : itemsPayload;
-      const subtotal = Number(savedOrder.subtotal ?? 0);
-      const delivery = Number(savedOrder.service_fee ?? 0);
-      const total = Number(savedOrder.total ?? 0);
-      const itemsText = savedItems.map((item, index) => {
-        const options = Object.values(item.options || {}).join(", ");
-        const itemNote = item.note ? `\n   Catatan: ${item.note}` : "";
-        const lineTotal = item.subtotal ?? (Number(item.unit_price) || 0) * (Number(item.quantity) || 0);
-        return `${index + 1}. *${item.name}* (x${item.quantity}) - ${fmt(lineTotal)}\n   Varian: ${options || "-"}${itemNote}`;
-      }).join("\n\n");
-      const message = `*PESANAN BARU - ${storeName}*
-Kode: *#${code}*
-Waktu: ${new Date().toLocaleString("id-ID")}
--------------------------------------
-*Data Pemesan:*
-Nama: *${savedOrder.customer_name || name}*
-No. HP: ${savedOrder.phone || normalizedPhone}
-Layanan: *${savedOrder.service || service}*
-${(savedOrder.service || service) === "Antar" ? `Alamat Antar: ${savedOrder.address || addr}\n` : ""}${(savedOrder.note || note) ? `Catatan: "${savedOrder.note || note}"\n` : ""}-------------------------------------
-*Rincian Menu:*
-${itemsText}
-
--------------------------------------
-*Subtotal: ${fmt(subtotal)}*\n${(savedOrder.service || service) === "Antar" ? `Ongkos antar: ${fmt(delivery)}\n` : ""}\n*Total: ${fmt(total)}*
-
-${(savedOrder.service || service) === "Antar" ? "Ongkos antar final dikonfirmasi via WhatsApp setelah pesanan masuk." : ""}
-Pesanan tersimpan dengan kode ${code}. Terima kasih.`;
-
-      const targetPhone = savedOrder.whatsapp;
-      if (!targetPhone) {
-        if (whatsappWindow) {
-          try { whatsappWindow.close(); } catch {}
-        }
-        clearCheckoutToken();
-        closeCart();
-        cart = [];
-        saveAll();
-        updateCartUI();
-        renderProducts();
-        showCheckoutFeedback("Nomor WhatsApp belum diatur oleh pengelola. Hubungi kedai untuk rincian pesanan.");
-        return;
-      }
-
-      const url = `https://wa.me/${targetPhone}?text=${encodeURIComponent(message)}`;
+      window.location.href = `/checkout/success/${encodeURIComponent(code)}`;
 
       clearCheckoutToken();
       closeCart();
@@ -1214,10 +1444,12 @@ Pesanan tersimpan dengan kode ${code}. Terima kasih.`;
       if (whatsappWindow && !whatsappWindow.closed) {
         whatsappWindow.location.href = url;
         toast(`Pesanan ${code} tersimpan.`);
-        setTimeout(() => { window.location.href = `/track/${code}`; }, 2000);
+        if (trackingToken) {
+          setTimeout(() => { window.location.href = `/track/${trackingToken}`; }, 2000);
+        }
       } else {
         // The order is already saved; keep it visible so the customer can still open WhatsApp.
-        showWhatsAppFallback(url, code);
+        showWhatsAppFallback(url, code, trackingToken);
         toast(`Pesanan ${code} tersimpan.`);
       }
     };

@@ -5,19 +5,25 @@ namespace Tests\Feature;
 use App\Support\OrderStatus;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class PublicOrderTrackingTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function seedOrder(array $overrides = []): void
+    private function seedOrder(array $overrides = []): string
     {
+        $trackingTokenPlain = Str::random(64);
+        $trackingTokenHash = hash('sha256', $trackingTokenPlain);
+
         DB::table('orders')->insert(array_merge([
             'code' => 'RT-261028-ABC12',
             'customer_name' => 'Budi',
             'phone' => '081234567890',
+            'address' => 'Jl. Karang Layung Dalam No. 11',
             'service' => 'Antar',
+            'note' => 'Tolong dibungkus rapi',
             'subtotal' => 15000,
             'service_fee' => 5000,
             'total' => 20000,
@@ -28,26 +34,41 @@ class PublicOrderTrackingTest extends TestCase
             ]),
             'created_at' => now(),
             'updated_at' => now(),
+            'tracking_token_hash' => $trackingTokenHash,
+            'tracking_token_encrypted' => \Illuminate\Support\Facades\Crypt::encryptString($trackingTokenPlain),
+            'otp_code' => null,
+            'otp_expires_at' => null,
+            'otp_attempts' => 0,
         ], $overrides));
+
+        return $trackingTokenPlain;
     }
 
-    public function test_tracking_page_shows_options_notes_address_and_timeline(): void
+    public function test_tracking_page_shows_items_and_timeline_but_not_pii(): void
     {
-        $this->seedOrder([
+        $token = $this->seedOrder([
             'address' => 'Jl. Karang Layung Dalam No. 11',
             'note' => 'Tolong dibungkus rapi',
         ]);
 
-        $this->get('/track/RT-261028-ABC12')
+        $this->get('/track/'.$token)
             ->assertOk()
-            ->assertSee('Jl. Karang Layung Dalam No. 11')
-            ->assertSee('Tolong dibungkus rapi')
+            // PII should NOT be displayed
+            ->assertDontSee('Jl. Karang Layung Dalam No. 11')
+            ->assertDontSee('Tolong dibungkus rapi')
+            ->assertDontSee('081234567890')
+            ->assertDontSee('Budi')
+            // But should show masked name
+            ->assertSee('B***')
+            // Items and timeline should be visible
             ->assertSee('Ukuran: Large')
             ->assertSee('track-timeline', false)
-            ->assertSee('Pesanan sedang disiapkan.');
+            ->assertSee('Pesanan sedang disiapkan.')
+            ->assertSee('Teh Melati')
+            ->assertSee('Teh Lemon');
     }
 
-    public function test_tracking_form_is_available_without_a_code(): void
+    public function test_tracking_form_is_available_without_a_token(): void
     {
         $this->get('/track')
             ->assertOk()
@@ -55,34 +76,40 @@ class PublicOrderTrackingTest extends TestCase
             ->assertSee('Kode pesanan ada di pesan WhatsApp');
     }
 
-    public function test_known_code_returns_order_details_view(): void
+    public function test_known_token_returns_order_details_view(): void
     {
-        $this->seedOrder();
+        $token = $this->seedOrder();
 
-        $response = $this->get('/track/RT-261028-ABC12');
+        $response = $this->get('/track/'.$token);
 
         $response->assertOk()
             ->assertSee('RT-261028-ABC12')
-            ->assertSee('Budi')
+            // Name should be masked
+            ->assertSee('B***')
+            ->assertDontSee('Budi')
             ->assertSee('Antar')
             ->assertSee('Rp 20.000')
-            ->assertSee(OrderStatus::label('processing'));
+            ->assertSee(OrderStatus::label('processing'))
+            // Items should be visible
+            ->assertSee('Teh Melati')
+            ->assertSee('Teh Lemon')
+            ->assertSee('Ukuran: Large');
     }
 
-    public function test_unknown_code_returns_friendly_not_found_view(): void
+    public function test_unknown_token_returns_friendly_not_found_view(): void
     {
         $this->seedOrder();
 
-        $this->get('/track/RT-999999-ZZZZZ')
+        $this->get('/track/'.Str::random(64))
             ->assertOk()
             ->assertSee('Kode Tidak Ditemukan');
     }
 
     public function test_tracking_page_does_not_require_login(): void
     {
-        $this->seedOrder();
+        $token = $this->seedOrder();
 
-        $this->get('/track/RT-261028-ABC12')
+        $this->get('/track/'.$token)
             ->assertOk()
             ->assertSee('RT-261028-ABC12');
     }

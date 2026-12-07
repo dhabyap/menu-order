@@ -14,6 +14,19 @@ class StoreSettingsController extends Controller
     public function update(StoreSettingsRequest $request, ProductImageService $images)
     {
         $data = $request->validated();
+
+        // Auto-generate Google Maps embed URL when coordinates are supplied but the URL is empty.
+        $lat = $data['store_latitude'] ?? null;
+        $lng = $data['store_longitude'] ?? null;
+        $url = $data['store_maps_url'] ?? '';
+        if (is_numeric($lat) && is_numeric($lng) && trim($url) === '') {
+            $data['store_maps_url'] = sprintf(
+                'https://www.google.com/maps/search/?api=1&query=%s,%s',
+                $lat,
+                $lng,
+            );
+        }
+
         $oldLogo = DB::table('store_settings')->where('key', 'logo_path')->value('value');
         $newLogo = null;
 

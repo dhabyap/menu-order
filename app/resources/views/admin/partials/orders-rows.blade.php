@@ -21,3 +21,36 @@
 @empty
     <tr><td colspan="7"><div class="empty-state"><strong>Belum ada pesanan</strong>Pesanan pelanggan akan muncul di sini.</div></td></tr>
 @endforelse
+
+@if($orders->hasPages())
+<tr>
+    <td colspan="7">
+        <div class="pagination" role="navigation" aria-label="Halaman pesanan">
+            {{-- Previous --}}
+            @if($orders->onFirstPage())
+                <button class="button button-soft button-small" disabled aria-label="Halaman sebelumnya">« Sebelumnya</button>
+            @else
+                <a href="{{ $orders->previousPageUrl() }}" class="button button-soft button-small" aria-label="Halaman sebelumnya">« Sebelumnya</a>
+            @endif
+
+            {{-- Page numbers --}}
+            @foreach($orders->getUrlRange(1, $orders->lastPage()) as $page => $url)
+                @if($page === '...')
+                    <span class="pagination-ellipsis" aria-hidden="true">…</span>
+                @elseif($orders->currentPage() == $page)
+                    <span class="button button-small pagination-current" aria-current="page">{{ $page }}</span>
+                @else
+                    <a href="{{ $url }}" class="button button-soft button-small">{{ $page }}</a>
+                @endif
+            @endforeach
+
+            {{-- Next --}}
+            @if($orders->hasMorePages())
+                <a href="{{ $orders->nextPageUrl() }}" class="button button-soft button-small" aria-label="Halaman selanjutnya">Selanjutnya »</a>
+            @else
+                <button class="button button-soft button-small" disabled aria-label="Halaman selanjutnya">Selanjutnya »</button>
+            @endif
+        </div>
+    </td>
+</tr>
+@endif

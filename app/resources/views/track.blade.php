@@ -50,7 +50,7 @@
 
             <section id="trackForm" class="track-form">
                 <form method="GET" action="/track" class="track-form-inner" id="trackLookupForm">
-                    <input type="text" name="code" placeholder="Contoh: RT-261028-ABC12" required class="track-input" value="{{ $code ?? '' }}" aria-label="Kode pesanan">
+                    <input type="text" name="token" placeholder="Tempel tautan atau kode lacak pesanan" required class="track-input" value="" autocomplete="off" aria-label="Kode lacak pesanan">
                     <button type="submit" class="hero-action-primary">Lacak</button>
                 </form>
 
@@ -101,16 +101,6 @@
                                 <div class="track-total">Rp {{ number_format($total, 0, ',', '.') }}</div>
                             </div>
                         </div>
-
-                        @if ($service === 'Antar' && $address)
-                            <div class="track-label">Alamat pengantaran</div>
-                            <div class="track-value track-address">{{ $address }}</div>
-                        @endif
-
-                        @if ($note)
-                            <div class="track-label">Catatan pesanan</div>
-                            <div class="track-note">{{ $note }}</div>
-                        @endif
 
                         <div class="track-label" style="margin-top:16px">Rincian menu</div>
                         <ul class="track-items">
@@ -190,9 +180,12 @@
             if (form) {
                 form.addEventListener('submit', function(e) {
                     e.preventDefault();
-                    const input = form.querySelector('input[name="code"]');
-                    const val = (input.value || '').trim();
+                    const input = form.querySelector('input[name="token"]');
+                    let val = (input.value || '').trim();
                     if (!val) return;
+                    // Accept a full tracking URL pasted from WhatsApp.
+                    const match = val.match(/\/track\/([^\/\s?#]+)/);
+                    if (match) val = match[1];
                     window.location.href = '/track/' + encodeURIComponent(val);
                 });
             }

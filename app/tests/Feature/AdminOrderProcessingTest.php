@@ -135,4 +135,25 @@ class AdminOrderProcessingTest extends TestCase
         $this->assertStringContainsString('text/csv', $response->headers->get('Content-Type'));
         $this->assertStringContainsString('.csv', $response->headers->get('Content-Disposition'));
     }
+
+    public function test_csv_export_neutralises_spreadsheet_formulas(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $this->seedOrder([
+            'customer_name' => '=cmd|\' /C calc\'!A0',
+            'phone' => '+6281234567890',
+            'address' => '@SUM(1+1)',
+        ]);
+
+        $csv = $this->get('/admin/orders/export')->streamedContent();
+
+        // A leading apostrophe stops Excel/Sheets from executing the value.
+        $this->assertStringContainsString("'=cmd|' /C calc'!A0", $csv);
+        $this->assertStringContainsString("'+6281234567890", $csv);
+        $this->assertStringContainsString("'@SUM(1+1)", $csv);
+
+        // The dangerous forms must not appear unescaped in a cell start.
+        $this->assertStringNotContainsString(',=cmd|', $csv);
+        $this->assertStringNotContainsString(',@SUM(1+1)', $csv);
+    }
 }

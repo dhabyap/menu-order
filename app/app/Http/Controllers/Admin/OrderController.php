@@ -47,12 +47,36 @@ class OrderController extends Controller
     }
 
     /**
-     * Render the latest order rows so the dashboard can refresh in place.
+     * Render the paginated, filtered order rows for the dashboard.
      */
-    public function table()
+    public function table(Request $request)
     {
+        $query = DB::table('orders');
+
+        if ($status = $request->query('status')) {
+            $query->where('status', $status);
+        }
+
+        if ($from = $request->query('from')) {
+            $query->whereDate('created_at', '>=', $from);
+        }
+
+        if ($to = $request->query('to')) {
+            $query->whereDate('created_at', '<=', $to);
+        }
+
+        if ($search = $request->query('search')) {
+            $query->where(function ($q) use ($search) {
+                $q->where('customer_name', 'like', "%{$search}%")
+                  ->orWhere('phone', 'like', "%{$search}%")
+                  ->orWhere('code', 'like', "%{$search}%");
+            });
+        }
+
+        $orders = $query->latest()->paginate(20)->withQueryString();
+
         return response()->view('admin.partials.orders-rows', [
-            'orders' => DB::table('orders')->latest()->get(),
+            'orders' => $orders,
         ]);
     }
 
@@ -93,28 +117,51 @@ class OrderController extends Controller
     {
         abort_unless(DB::table('orders')->where('id', $id)->exists(), 404);
 
-        $data = $request->validate([
-            'status' => ['required', Rule::in(array_keys(OrderStatus::labels()))],
-        ]);
-
         $oldStatus = DB::table('orders')->where('id', $id)->value('status');
 
-        DB::table('orders')->where('id', $id)->update([
-            'status' => $data['status'],
+        $rules = [
+            'status' => ['required', Rule::in(array_keys(OrderStatus::labels()))],
+        ];
+
+        // If cancelling, a brief reason is mandatory.
+        if ($request->input('status') === OrderStatus::CANCELLED) {
+            $rules['cancel_reason'] = ['required', 'string', 'min:'.OrderStatus::CANCEL_REASON_MIN];
+        }
+
+        $data = $request->validate($rules);
+
+        $newStatus = $data['status'];
+
+        // Reject illegal transitions (e.g. completed → pending).
+        if (! OrderStatus::canTransition($oldStatus, $newStatus)) {
+            return response()->json([
+                'message' => "Tidak bisa mengubah status dari '".OrderStatus::label($oldStatus).
+                            "' ke '".OrderStatus::label($newStatus)."'.",
+            ], 422);
+        }
+
+        $update = [
+            'status' => $newStatus,
+            'status_reason' => $newStatus === OrderStatus::CANCELLED ? trim($data['cancel_reason']) : null,
+            'status_changed_at' => now(),
             'updated_at' => now(),
-        ]);
+        ];
+
+        DB::table('orders')->where('id', $id)->update($update);
 
         EventLogger::success('order.status_changed', [
             'subject_type' => 'order',
             'subject_id' => $id,
             'from' => $oldStatus,
-            'to' => $data['status'],
+            'to' => $newStatus,
+            'reason' => $update['status_reason'],
+            'actor' => auth()->check() ? auth()->user()->email : null,
         ]);
 
         return response()->json([
             'id' => $id,
-            'status' => $data['status'],
-            'label' => OrderStatus::label($data['status']),
+            'status' => $newStatus,
+            'label' => OrderStatus::label($newStatus),
         ]);
     }
 
@@ -138,11 +185,11 @@ class OrderController extends Controller
 
             foreach ($orders as $order) {
                 fputcsv($out, [
-                    $order->code,
-                    $order->customer_name,
-                    $order->phone,
-                    $order->address ?? '',
-                    $order->service,
+                    $this->escapeCsvValue($order->code),
+                    $this->escapeCsvValue($order->customer_name),
+                    $this->escapeCsvValue($order->phone),
+                    $this->escapeCsvValue($order->address ?? ''),
+                    $this->escapeCsvValue($order->service),
                     (int) $order->total,
                     OrderStatus::label($order->status),
                     $order->created_at,
@@ -153,5 +200,19 @@ class OrderController extends Controller
         };
 
         return response()->stream($callback, 200, $headers);
+    }
+
+    /**
+     * Prevent CSV formula injection by escaping values starting with =, +, -, @
+     */
+    private function escapeCsvValue(mixed $value): string
+    {
+        $string = (string) $value;
+        $first = $string[0] ?? '';
+        if (in_array($first, ['=', '+', '-', '@'], true)) {
+            return "'".$string;
+        }
+
+        return $string;
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\ProductView;
 use App\Support\OrderStatus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -41,8 +42,9 @@ class ProductController extends Controller
 
         $sales = $this->salesByProductId();
         $ranks = $this->bestSellerRanks($products, $sales);
+        $views = $this->viewsByProductId();
 
-        return $products->map(function ($product) use ($sales, $ranks) {
+        return $products->map(function ($product) use ($sales, $ranks, $views) {
             $productId = (int) $product->id;
 
             $product->id = $product->prototype_id;
@@ -54,12 +56,44 @@ class ProductController extends Controller
             $product->labels = json_decode($product->labels, true) ?: [];
             $product->is_recommended = (bool) $product->is_recommended;
             $product->view_count = (int) ($product->view_count ?? 0);
+            $product->views_7d = $views['7d'][$productId] ?? 0;
+            $product->views_30d = $views['30d'][$productId] ?? 0;
             $product->sold_quantity = $sales[$productId] ?? 0;
             $product->best_seller_rank = $ranks[$productId] ?? null;
             $product->is_best_seller = isset($ranks[$productId]);
 
             return $product;
         });
+    }
+
+    /**
+     * Get view counts for all products for 7d and 30d periods.
+     *
+     * @return array{7d: array<int, int>, 30d: array<int, int>}
+     */
+    private function viewsByProductId(): array
+    {
+        $since7d = now()->subDays(6)->startOfDay()->toDateString();
+        $since30d = now()->subDays(29)->startOfDay()->toDateString();
+
+        $views7d = ProductView::where('view_date', '>=', $since7d)
+            ->selectRaw('product_id, SUM(count) as total')
+            ->groupBy('product_id')
+            ->pluck('total', 'product_id')
+            ->map(fn ($v) => (int) $v)
+            ->all();
+
+        $views30d = ProductView::where('view_date', '>=', $since30d)
+            ->selectRaw('product_id, SUM(count) as total')
+            ->groupBy('product_id')
+            ->pluck('total', 'product_id')
+            ->map(fn ($v) => (int) $v)
+            ->all();
+
+        return [
+            '7d' => $views7d,
+            '30d' => $views30d,
+        ];
     }
 
     /**

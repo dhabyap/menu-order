@@ -6,6 +6,15 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
+/**
+ * Records one "view" per customer session per product per day.
+ *
+ * The metric is deliberately deduplicated: repeated refreshes by the same
+ * visitor must not inflate the popularity ranking. The unique index on
+ * (product_id, session_id, view_date) enforces this in the database, and
+ * `insertOrIgnore` makes the write atomic so concurrent requests cannot
+ * double count.
+ */
 class ProductViewController extends Controller
 {
     public function store(Request $request)
@@ -14,10 +23,39 @@ class ProductViewController extends Controller
             'product_id' => ['required', 'string', 'max:80'],
         ]);
 
-        $updated = DB::table('products')
-            ->where('prototype_id', $validated['product_id'])
-            ->increment('view_count');
+        // Prefer the browser-generated session id. Fall back to a hashed
+        // IP + user agent so the endpoint still degrades safely for clients
+        // that do not send the header.
+        $sessionId = $request->header('X-Session-ID');
 
-        return response()->json(['tracked' => $updated > 0], $updated > 0 ? 202 : 404);
+        if (! is_string($sessionId) || $sessionId === '') {
+            $sessionId = hash('sha256', $request->ip().'|'.substr((string) $request->header('User-Agent'), 0, 50));
+        }
+
+        $product = DB::table('products')
+            ->where('prototype_id', $validated['product_id'])
+            ->first(['id']);
+
+        if (! $product) {
+            return response()->json(['tracked' => false], 404);
+        }
+
+        $inserted = DB::table('product_views')->insertOrIgnore([
+            'product_id' => $product->id,
+            'session_id' => mb_substr($sessionId, 0, 64),
+            'view_date' => now()->toDateString(),
+            'count' => 1,
+        ]);
+
+        // Only a genuinely new session view moves the legacy lifetime counter,
+        // so that number stays meaningful as well.
+        if ($inserted === 1) {
+            DB::table('products')->where('id', $product->id)->increment('view_count');
+        }
+
+        return response()->json([
+            'tracked' => true,
+            'counted' => $inserted === 1,
+        ], 202);
     }
 }

@@ -2,7 +2,9 @@
 
 namespace App\Exceptions;
 
+use App\Services\EventLogger;
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
+use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Throwable;
 
 class Handler extends ExceptionHandler
@@ -25,6 +27,20 @@ class Handler extends ExceptionHandler
     {
         $this->reportable(function (Throwable $e) {
             //
+        });
+
+        // A throttled admin login never reaches the controller, so the
+        // "login locked" event has to be recorded here. Returning null keeps
+        // Laravel's default 429 response.
+        $this->renderable(function (ThrottleRequestsException $e, $request) {
+            if ($request->is('admin/login')) {
+                EventLogger::rejected('admin.login.throttled', [
+                    'route' => 'admin.login.post',
+                    'status' => 429,
+                ]);
+            }
+
+            return null;
         });
     }
 }

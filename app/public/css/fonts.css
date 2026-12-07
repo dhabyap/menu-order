@@ -1,0 +1,77 @@
+/* Local Fonts - Self-hosted Google Fonts */
+/* Fonts should be downloaded to public/fonts/ */
+/* Run: npm run download:fonts (or manually download from Google Fonts) */
+
+/* Fraunces - Display font for headings */
+@font-face {
+    font-family: 'Fraunces';
+    src: url('../fonts/Fraunces-VariableFont_opsz,wght.woff2') format('woff2-variations'),
+         url('../fonts/Fraunces-600.woff2') format('woff2'),
+         url('../fonts/Fraunces-700.woff2') format('woff2');
+    font-weight: 600 700;
+    font-stretch: 50% 200%;
+    font-display: swap;
+}
+
+/* Plus Jakarta Sans - UI font for body text */
+@font-face {
+    font-family: 'Plus Jakarta Sans';
+    src: url('../fonts/PlusJakartaSans-VariableFont_wght.woff2') format('woff2-variations'),
+         url('../fonts/PlusJakartaSans-400.woff2') format('woff2'),
+         url('../fonts/PlusJakartaSans-500.woff2') format('woff2'),
+         url('../fonts/PlusJakartaSans-600.woff2') format('woff2'),
+         url('../fonts/PlusJakartaSans-700.woff2') format('woff2'),
+         url('../fonts/PlusJakartaSans-800.woff2') format('woff2');
+    font-weight: 400 800;
+    font-display: swap;
+}
+
+/* Fallback for browsers that don't support variable fonts */
+@font-face {
+    font-family: 'Fraunces';
+    src: url('../fonts/Fraunces-600.woff2') format('woff2');
+    font-weight: 600;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Fraunces';
+    src: url('../fonts/Fraunces-700.woff2') format('woff2');
+    font-weight: 700;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Plus Jakarta Sans';
+    src: url('../fonts/PlusJakartaSans-400.woff2') format('woff2');
+    font-weight: 400;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Plus Jakarta Sans';
+    src: url('../fonts/PlusJakartaSans-500.woff2') format('woff2');
+    font-weight: 500;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Plus Jakarta Sans';
+    src: url('../fonts/PlusJakartaSans-600.woff2') format('woff2');
+    font-weight: 600;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Plus Jakarta Sans';
+    src: url('../fonts/PlusJakartaSans-700.woff2') format('woff2');
+    font-weight: 700;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Plus Jakarta Sans';
+    src: url('../fonts/PlusJakartaSans-800.woff2') format('woff2');
+    font-weight: 800;
+    font-display: swap;
+}

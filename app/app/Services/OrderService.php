@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Support\StoreHours;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -67,7 +68,7 @@ class OrderService
         try {
             $this->ensureStoreIsOpen();
             $deliveryQuote = null;
-            if ($data['service'] === 'Antar' && !empty($data['delivery_quote_id'])) {
+            if ($data['service'] === 'Antar' && ! empty($data['delivery_quote_id'])) {
                 $deliveryQuote = $this->deliveryQuotes->validateQuote($data['delivery_quote_id'], $data['address']);
             }
 
@@ -99,6 +100,10 @@ class OrderService
             $total = $subtotal + $fee;
             $code = 'RT-'.now()->format('ymd').'-'.Str::upper(Str::random(5));
 
+            // Private tracking token: the plain value is returned to the
+            // customer once, only its hash is persisted.
+            $trackingToken = Str::random(64);
+
             // When quote is an estimate, require explicit customer acceptance
             if (($deliveryQuote['is_estimate'] ?? false) && empty($data['delivery_quote_accepted'])) {
                 EventLogger::rejected('order.rejected', ['reason' => 'delivery_quote_estimate']);
@@ -115,6 +120,8 @@ class OrderService
                 $id = DB::table('orders')->insertGetId([
                     'code' => $code,
                     'client_token' => $clientToken !== '' ? $clientToken : null,
+                    'tracking_token_hash' => hash('sha256', $trackingToken),
+                    'tracking_token_encrypted' => Crypt::encryptString($trackingToken),
                     'customer_name' => $data['name'],
                     'phone' => $data['phone'],
                     'address' => $data['address'] ?? null,
@@ -166,6 +173,7 @@ class OrderService
             return [
                 'id' => $id,
                 'code' => $code,
+                'tracking_token' => $trackingToken,
                 'customer_name' => $data['name'],
                 'phone' => $data['phone'],
                 'address' => $data['address'] ?? null,
@@ -196,6 +204,7 @@ class OrderService
         return [
             'id' => (int) $order->id,
             'code' => $order->code,
+            'tracking_token' => $this->decryptTrackingToken($order->tracking_token_encrypted ?? null),
             'customer_name' => $order->customer_name,
             'phone' => $order->phone,
             'address' => $order->address,
@@ -208,6 +217,27 @@ class OrderService
             'items' => is_array($items) ? $items : [],
             'whatsapp' => $this->resolveWhatsApp(),
         ];
+    }
+
+    /**
+     * Recover the tracking token for an order that was returned twice.
+     *
+     * Retries must present the same link as the original response, otherwise a
+     * lost response would leave the customer without a working tracking URL.
+     */
+    private function decryptTrackingToken(?string $encrypted): ?string
+    {
+        if (! is_string($encrypted) || $encrypted === '') {
+            return null;
+        }
+
+        try {
+            return Crypt::decryptString($encrypted);
+        } catch (\Throwable) {
+            // A rotated APP_KEY makes old tokens unreadable. The order itself
+            // is unaffected; only the tracking link cannot be re-sent.
+            return null;
+        }
     }
 
     private function resolveWhatsApp(): string

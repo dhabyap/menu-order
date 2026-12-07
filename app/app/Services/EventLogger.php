@@ -85,6 +85,9 @@ class EventLogger
             'admin.login.success' => 'Admin login berhasil',
             'admin.login.failed' => 'Admin login gagal',
             'admin.login.throttled' => 'Admin login terkunci (throttle)',
+            'order.lookup.otp_requested' => 'Kode OTP diminta untuk lacak pesanan',
+            'order.lookup.otp_throttled' => 'Permintaan OTP dibatasi (terlalu sering)',
+            'order.lookup.failed' => 'Lacak pesanan gagal: '.($context['reason'] ?? 'unknown'),
             'admin.logout' => 'Admin logout',
             'data.exported' => 'Data pesanan diekspor',
             'backup.started' => 'Backup database dimulai',
@@ -217,6 +220,7 @@ class EventLogger
         foreach ($context as $key => $value) {
             if (in_array($key, ['password', 'password_confirmation', 'current_password', 'authorization'], true)) {
                 $safe[$key] = '[redacted]';
+
                 continue;
             }
 
@@ -227,6 +231,7 @@ class EventLogger
                     'address_masked' => self::maskAddress($value),
                     'note_hashed' => substr(hash('sha256', $value), 0, 12),
                 };
+
                 continue;
             }
 
