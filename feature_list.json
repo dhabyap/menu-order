@@ -2,7 +2,7 @@
   {
     "id": "F-001",
     "description": "Endpoint konfigurasi toko mengembalikan identitas toko, ongkir default, dan status jam buka/tutup",
-    "passes": false,
+    "passes": true,
     "acceptance_criteria": [
       "GET /api/store-config mengembalikan HTTP 200 dengan key store_name, whatsapp, delivery_fee, dan is_open",
       "Perubahan store_settings di database langsung tercermin pada response GET /api/store-config"
