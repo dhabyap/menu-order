@@ -639,5 +639,61 @@
       "Dokumen docs/RELEASE.md mendokumentasikan langkah deploy staging/produksi dan prosedur rollback"
     ],
     "verified_by": ".github/workflows/ci.yml"
+  },
+  {
+    "id": "F-064",
+    "description": "Skema multi-store: tabel stores, pivot admin_store, kolom store_id pada tabel katalog/order/log, plus backfill ke toko default",
+    "passes": true,
+    "acceptance_criteria": [
+      "Migrasi membuat tabel stores (name, slug unik, owner_admin_id, is_active) dan pivot admin_store",
+      "Tabel store_settings, categories, products, orders, product_views, activity_logs, event_logs memiliki kolom store_id terindeks dan unique key store_settings menjadi (store_id, key)",
+      "Backfill mengarahkan seluruh baris data lama ke satu toko default tanpa kehilangan data; data lama tetap terbaca oleh endpoint dan test yang ada",
+      "Seluruh test suite yang lulus sebelum perubahan tetap lulus (tidak ada regresi)"
+    ],
+    "verified_by": "app/tests/Feature/MultiStoreSchemaTest.php"
+  },
+  {
+    "id": "F-065",
+    "description": "Registrasi/membuat banyak akun pengelola dan manajemen banyak toko (buat toko, switch toko aktif) di dashboard",
+    "passes": false,
+    "acceptance_criteria": [
+      "Admin dapat membuat lebih dari satu toko dengan slug unik dan mengelolanya dari dashboard",
+      "Admin dapat berpindah toko aktif; sesi menyimpan active_store_id dan seluruh halaman dashboard menampilkan toko aktif",
+      "Akun admin baru dapat dibuat melalui alur yang ditetapkan (registrasi/undangan) dengan password hashing"
+    ],
+    "verified_by": "app/tests/Feature/AdminStoreManagementTest.php"
+  },
+  {
+    "id": "F-066",
+    "description": "Isolasi query dan otorisasi admin per toko (scope active_store_id + policy/middleware)",
+    "passes": false,
+    "acceptance_criteria": [
+      "Setiap query produk, kategori, order, pengaturan toko, dan log di dashboard difilter berdasarkan store_id toko aktif",
+      "Admin A tidak dapat membaca atau mengubah data toko B (HTTP 403/404) lewat URL maupun manipulasi ID",
+      "Export order dan backup hanya memuat data toko aktif"
+    ],
+    "verified_by": "app/tests/Feature/MultiStoreIsolationTest.php"
+  },
+  {
+    "id": "F-067",
+    "description": "Routing katalog dan API publik per toko (/s/{slug} dan /api/s/{slug}/...)",
+    "passes": false,
+    "acceptance_criteria": [
+      "GET /s/{slug} merender katalog dengan identitas toko, WhatsApp, ongkir, dan jam buka dari toko terkait",
+      "Endpoint /api/s/{slug}/store-config, /products, /orders, dan /delivery-quote memproses data toko tersebut secara terpisah",
+      "Pelacakan pesanan /track hanya menemukan pesanan milik toko yang bersangkutan"
+    ],
+    "verified_by": "app/tests/Feature/MultiStoreRoutingTest.php"
+  },
+  {
+    "id": "F-068",
+    "description": "Isolasi storage upload gambar/logo dan cache per toko",
+    "passes": false,
+    "acceptance_criteria": [
+      "Foto produk dan logo toko tersimpan di path terpisah per store_id (stores/{store_id}/...)",
+      "Cache katalog/store-config memakai key berprefix store_id sehingga perubahan toko A tidak menampilkan data ke toko B",
+      "Menghapus atau mengubah satu toko tidak merusak file maupun cache toko lain"
+    ],
+    "verified_by": "app/tests/Feature/MultiStoreStorageTest.php"
   }
 ]

@@ -1,10 +1,16 @@
-## What's done
+﻿## What's done
 F-001: Endpoint store-config mengembalikan identitas toko, ongkir default, dan status jam buka/tutup.
+F-064: Fondasi skema multi-toko (tabel `stores` + `admin_store`, kolom `store_id` di tabel tenant, backfill ke toko default).
 
 ## What's in progress
 (kosong)
 
 ## Notes for next session
 F-001 diverifikasi pada 2026-12-07 dengan `php artisan test tests/Feature/ApiContractTest.php --filter='test_store_config'`: 5 test lulus, 12 assertion.
-Implementasi yang ada sudah membaca `store_settings` per permintaan dan memiliki respons default serta status jam buka/tutup.
-Fitur berikutnya yang belum lulus adalah F-002.
+F-064 diverifikasi dengan `php artisan test tests/Feature/MultiStoreSchemaTest.php`: 7 test lulus, 40 assertion.
+Migrasi baru: `2026_12_08_000001_create_stores_table`, `..._000002_add_store_id_columns`, `..._000003_backfill_default_store`.
+Strategi transisi: toko default id=1 dan kolom `store_id` ber-default 1, sehingga semua kode lama (`DB::table('store_settings')`, insert produk/kategori/order) tetap jalan tanpa perubahan.
+`store_settings` di-rebuild jadi (id, store_id, key, value) dengan unique (store_id, key) - unique global `key` sudah dihapus.
+Unique global kategori (name, slug) dan produk (prototype_id) diganti menjadi per-toko: unique (store_id, name), (store_id, slug), (store_id, prototype_id).
+Full suite: 90 lulus / 24 gagal - 24 kegagalan itu PRE-EXISTING (admin auth/session belum jalan di test), sudah dicek dengan `git stash` dan hasilnya identik tanpa perubahan ini.
+Fitur berikutnya yang belum lulus adalah F-002 (jalur fitur lama), sedangkan lanjutan multi-toko ada di F-065.
