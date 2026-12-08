@@ -1,6 +1,7 @@
 ﻿## What's done
 F-001: Endpoint store-config mengembalikan identitas toko, ongkir default, dan status jam buka/tutup.
 F-064: Fondasi skema multi-toko (tabel `stores` + `admin_store`, kolom `store_id` di tabel tenant, backfill ke toko default).
+F-065: Manajemen banyak toko dan banyak akun pengelola di dashboard (buat toko, switch toko aktif via sesi `active_store_id`, undang admin baru).
 
 ## What's in progress
 (kosong)
@@ -14,3 +15,11 @@ Strategi transisi: toko default id=1 dan kolom `store_id` ber-default 1, sehingg
 Unique global kategori (name, slug) dan produk (prototype_id) diganti menjadi per-toko: unique (store_id, name), (store_id, slug), (store_id, prototype_id).
 Full suite: 90 lulus / 24 gagal - 24 kegagalan itu PRE-EXISTING (admin auth/session belum jalan di test), sudah dicek dengan `git stash` dan hasilnya identik tanpa perubahan ini.
 Fitur berikutnya yang belum lulus adalah F-002 (jalur fitur lama), sedangkan lanjutan multi-toko ada di F-065.
+
+F-065 diverifikasi dengan `php artisan test tests/Feature/AdminStoreManagementTest.php`: 6 test lulus, 38 assertion. Full suite menjadi 95 lulus / 25 gagal - set kegagalan identik dengan baseline sebelum perubahan, jadi tidak ada regresi.
+Inti F-065: `App\Support\ActiveStore` (baca/tulis `active_store_id` di sesi) + middleware `active.store` (`EnsureActiveStore`) sebagai sumber kebenaran "toko mana yang sedang aktif". JANGAN menambahkan memoization di `ActiveStore::id()`: satu proses PHP bisa melayani banyak request (test, queue worker) sehingga cache per-instance akan membocorkan store id antar-request.
+Admin tanpa baris di `admin_store` (dan tanpa `owner_admin_id`) ditolak 403; fallback ke toko default hanya berlaku bila tabel pivot benar-benar kosong (instalasi lama).
+`StoreController::seedSettings()` mengisi 18 setting default untuk toko baru, jadi toko baru langsung punya halaman setting yang lengkap. `uniqueSlug()` menambah suffix angka bila slug bentrok; slug dari daftar `config('shop.reserved_slugs')` ditolak.
+Semua pembacaan `store_settings` sekarang lewat helper `App\Support\StoreSettings::forStore($storeId)` / `::value($key, $storeId)`. Tanpa argumen helper memakai `Store::DEFAULT_ID`, sehingga route publik `/`, `/api/store-config`, lookup order, `DeliveryQuoteService`, dan `OrderService` konsisten memakai setting toko default sampai F-067 menambahkan routing per-slug.
+
+TODO F-066: sisa query yang BELUM di-scope per toko ada di `Admin\ProductController`, `Admin\CategoryController`, `Admin\OrderController`, `Admin\ActivityLogController`, `BackupController`, dan command backup. Rule `unique:`/`exists:` untuk kategori dan produk juga masih global padahal unique index-nya sudah per-toko, jadi toko kedua akan kena "slug sudah dipakai" milik toko lain.

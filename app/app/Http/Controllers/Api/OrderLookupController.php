@@ -8,9 +8,9 @@ use App\Http\Requests\RequestOtpRequest;
 use App\Services\EventLogger;
 use App\Services\OtpService;
 use App\Support\OrderStatus;
+use App\Support\StoreSettings;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Response;
-use Illuminate\Support\Facades\Schema;
 
 /**
  * Lets a customer look up their own orders by phone number.
@@ -257,8 +257,6 @@ class OrderLookupController extends Controller
      */
     private function settings(): array
     {
-        return Schema::hasTable('store_settings')
-            ? DB::table('store_settings')->pluck('value', 'key')->all()
-            : [];
+        return StoreSettings::forStore();
     }
 }

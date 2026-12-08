@@ -12,6 +12,7 @@ class ActivityLog extends Model
     protected $table = 'activity_logs';
 
     protected $fillable = [
+        'store_id',
         'user_email',
         'action',
         'description',

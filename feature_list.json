@@ -655,7 +655,7 @@
   {
     "id": "F-065",
     "description": "Registrasi/membuat banyak akun pengelola dan manajemen banyak toko (buat toko, switch toko aktif) di dashboard",
-    "passes": false,
+    "passes": true,
     "acceptance_criteria": [
       "Admin dapat membuat lebih dari satu toko dengan slug unik dan mengelolanya dari dashboard",
       "Admin dapat berpindah toko aktif; sesi menyimpan active_store_id dan seluruh halaman dashboard menampilkan toko aktif",

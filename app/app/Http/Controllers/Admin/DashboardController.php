@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Category;
+use App\Support\ActiveStore;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -12,6 +13,8 @@ use Illuminate\Support\Facades\DB;
  */
 class DashboardController extends Controller
 {
+    public function __construct(private readonly ActiveStore $activeStore) {}
+
     public function index(Request $request)
     {
         // Stats are computed in SQL to avoid loading all orders into memory.
@@ -21,14 +24,23 @@ class DashboardController extends Controller
         $orders = $this->getFilteredOrders($request);
 
         $products = DB::table('products')
-            ->leftJoin('categories', 'categories.id', '=', 'products.category_id')
+            ->leftJoin('categories', function ($join) {
+                $join->on('categories.id', '=', 'products.category_id')
+                    ->on('categories.store_id', '=', 'products.store_id');
+            })
+            ->where('products.store_id', $this->activeStore->id())
             ->select('products.*', 'categories.name as category')
             ->orderBy('products.sort_order')
             ->get();
 
-        $categories = Category::ordered()->get();
+        $categories = Category::query()
+            ->where('store_id', $this->activeStore->id())
+            ->ordered()
+            ->get();
 
-        $settings = DB::table('store_settings')->pluck('value', 'key');
+        $settings = DB::table('store_settings')
+            ->where('store_id', $this->activeStore->id())
+            ->pluck('value', 'key');
 
         return view('admin', [
             'products' => $products,
@@ -58,18 +70,24 @@ class DashboardController extends Controller
      */
     private function getStats(): array
     {
+        $storeId = $this->activeStore->id();
+
         return [
-            'total_orders' => DB::table('orders')->count(),
+            'total_orders' => DB::table('orders')->where('store_id', $storeId)->count(),
             'revenue' => DB::table('orders')
+                ->where('store_id', $storeId)
                 ->where('status', '!=', 'cancelled')
                 ->sum('total'),
             'pending' => DB::table('orders')
+                ->where('store_id', $storeId)
                 ->where('status', 'pending')
                 ->count(),
             'processing' => DB::table('orders')
+                ->where('store_id', $storeId)
                 ->where('status', 'processing')
                 ->count(),
             'completed' => DB::table('orders')
+                ->where('store_id', $storeId)
                 ->where('status', 'completed')
                 ->count(),
         ];
@@ -80,7 +98,7 @@ class DashboardController extends Controller
      */
     private function getFilteredOrders(Request $request)
     {
-        $query = DB::table('orders');
+        $query = DB::table('orders')->where('store_id', $this->activeStore->id());
 
         if ($status = $request->query('status')) {
             $query->where('status', $status);

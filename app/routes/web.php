@@ -1,14 +1,15 @@
 <?php
 
+use App\Http\Controllers\Admin\AdminAccountController;
 use App\Http\Controllers\Admin\AuthController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\ProductController;
+use App\Http\Controllers\Admin\StoreController;
 use App\Http\Controllers\Admin\StoreSettingsController;
 use App\Services\EventLogger;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
+use App\Support\StoreSettings;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -23,11 +24,7 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::get('/', function () {
-    $settings = Schema::hasTable('store_settings')
-        ? DB::table('store_settings')->pluck('value', 'key')->all()
-        : [];
-
-    return view('catalog', ['settings' => $settings]);
+    return view('catalog', ['settings' => StoreSettings::forStore()]);
 });
 
 Route::get('/track', [App\Http\Controllers\Api\OrderLookupController::class, 'showForm'])->name('track.form');
@@ -39,9 +36,13 @@ Route::get('/admin/login', [AuthController::class, 'showLoginForm'])->name('admi
 Route::post('/admin/login', [AuthController::class, 'login'])->middleware('throttle:5,1')->name('admin.login.post');
 Route::post('/admin/logout', [AuthController::class, 'logout'])->name('admin.logout');
 
-Route::middleware(['auth:admin', 'log.activity'])->prefix('admin')->group(function () {
+Route::middleware(['auth:admin', 'active.store', 'log.activity'])->prefix('admin')->group(function () {
     Route::get('/', [DashboardController::class, 'index']);
     Route::post('/settings', [StoreSettingsController::class, 'update'])->name('admin.settings.update');
+
+    Route::post('/stores', [StoreController::class, 'store'])->name('admin.stores.store');
+    Route::post('/stores/{id}/activate', [StoreController::class, 'activate'])->whereNumber('id')->name('admin.stores.activate');
+    Route::post('/admins', [AdminAccountController::class, 'store'])->name('admin.admins.store');
 
     Route::get('/orders', [OrderController::class, 'index'])->name('admin.orders.index');
     Route::get('/orders/table', [OrderController::class, 'table'])->name('admin.orders.table');

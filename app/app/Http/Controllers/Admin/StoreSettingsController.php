@@ -6,14 +6,18 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreSettingsRequest;
 use App\Services\EventLogger;
 use App\Services\ProductImageService;
+use App\Support\ActiveStore;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class StoreSettingsController extends Controller
 {
+    public function __construct(private readonly ActiveStore $activeStore) {}
+
     public function update(StoreSettingsRequest $request, ProductImageService $images)
     {
         $data = $request->validated();
+        $storeId = $this->activeStore->id();
 
         // Auto-generate Google Maps embed URL when coordinates are supplied but the URL is empty.
         $lat = $data['store_latitude'] ?? null;
@@ -27,7 +31,7 @@ class StoreSettingsController extends Controller
             );
         }
 
-        $oldLogo = DB::table('store_settings')->where('key', 'logo_path')->value('value');
+        $oldLogo = DB::table('store_settings')->where('store_id', $storeId)->where('key', 'logo_path')->value('value');
         $newLogo = null;
 
         if ($request->hasFile('logo')) {
@@ -53,13 +57,13 @@ class StoreSettingsController extends Controller
             'open_time' => $data['open_time'] ?? null,
             'close_time' => $data['close_time'] ?? null,
         ] as $key => $value) {
-            DB::table('store_settings')->updateOrInsert(['key' => $key], ['value' => $value, 'updated_at' => now(), 'created_at' => now()]);
+            DB::table('store_settings')->updateOrInsert(['store_id' => $storeId, 'key' => $key], ['value' => $value, 'updated_at' => now(), 'created_at' => now()]);
         }
 
         if ($newLogo) {
-            DB::table('store_settings')->updateOrInsert(['key' => 'logo_path'], ['value' => $newLogo, 'updated_at' => now(), 'created_at' => now()]);
+            DB::table('store_settings')->updateOrInsert(['store_id' => $storeId, 'key' => 'logo_path'], ['value' => $newLogo, 'updated_at' => now(), 'created_at' => now()]);
         } elseif ($request->boolean('remove_logo')) {
-            DB::table('store_settings')->where('key', 'logo_path')->delete();
+            DB::table('store_settings')->where('store_id', $storeId)->where('key', 'logo_path')->delete();
         }
 
         if (($newLogo || $request->boolean('remove_logo')) && $oldLogo) {
@@ -88,7 +92,11 @@ class StoreSettingsController extends Controller
                 'logo_path',
             ])),
             'store_name' => $data['store_name'],
+            'store_id' => $storeId,
         ]);
+
+        // Keep the stores table name in sync with the friendly store name.
+        \App\Models\Store::query()->whereKey($storeId)->update(['name' => $data['store_name']]);
 
         return back()->with('success', 'Pengaturan toko tersimpan.');
     }

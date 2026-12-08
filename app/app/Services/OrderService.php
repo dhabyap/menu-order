@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Support\StoreHours;
+use App\Support\StoreSettings;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -85,7 +86,7 @@ class OrderService
 
             [$items, $subtotal] = $this->buildItems($data['items'], $products);
 
-            $deliveryFee = DB::table('store_settings')->where('key', 'delivery_fee')->value('value');
+            $deliveryFee = StoreSettings::value('delivery_fee');
             $whatsapp = $this->resolveWhatsApp();
             if ($whatsapp === '') {
                 EventLogger::rejected('order.rejected', ['reason' => 'whatsapp_not_configured']);
@@ -242,7 +243,7 @@ class OrderService
 
     private function resolveWhatsApp(): string
     {
-        $whatsapp = trim((string) DB::table('store_settings')->where('key', 'whatsapp')->value('value'));
+        $whatsapp = trim((string) StoreSettings::value('whatsapp'));
 
         return $whatsapp !== '' ? $whatsapp : trim((string) config('store.whatsapp', ''));
     }
@@ -306,10 +307,7 @@ class OrderService
 
     private function ensureStoreIsOpen(): void
     {
-        $settings = DB::table('store_settings')
-            ->whereIn('key', ['open_time', 'close_time'])
-            ->pluck('value', 'key')
-            ->all();
+        $settings = StoreSettings::forStore();
 
         $hours = StoreHours::fromSettings($settings);
 

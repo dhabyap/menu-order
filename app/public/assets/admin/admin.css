@@ -32,6 +32,9 @@ a { color: inherit; }
 .top-actions { display: flex; align-items: center; gap: 8px; }
 .top-link, .logout-button { min-height: 38px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); text-decoration: none; font-size: 12px; font-weight: 700; transition: border-color .15s, color .15s, background .15s; }
 .top-link:hover { border-color: var(--green); color: var(--green); }
+.store-switcher select { min-height: 38px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font-size: 12px; font-weight: 700; font-family: inherit; cursor: pointer; }
+.store-switcher select:hover { border-color: var(--green); }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .logout-button { background: var(--green); border-color: var(--green); color: #fff; }
 .logout-button:hover, .button-primary:hover { background: var(--green-hover); }
 .admin-shell { padding: 28px 0 64px; }

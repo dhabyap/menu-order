@@ -16,6 +16,7 @@ class Product extends Model
     protected $table = 'products';
 
     protected $fillable = [
+        'store_id',
         'category_id',
         'prototype_id',
         'name',
@@ -37,6 +38,14 @@ class Product extends Model
         'labels' => 'array',
         'options' => 'array',
     ];
+
+    /**
+     * Store that owns this product.
+     */
+    public function store(): BelongsTo
+    {
+        return $this->belongsTo(Store::class);
+    }
 
     /**
      * Category this product belongs to.

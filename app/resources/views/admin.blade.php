@@ -20,6 +20,7 @@
         <button class="tab-link" data-tab="kategori">Kategori</button>
         <button class="tab-link" data-tab="pesanan">Pesanan</button>
         <button class="tab-link" data-tab="pengaturan">Pengaturan</button>
+        <button class="tab-link" data-tab="toko">Toko</button>
     </nav>
 
     <main class="admin-shell">
@@ -182,6 +183,16 @@
             <div class="settings-panel">
                 @include('admin.partials.settings', ['hideOwnHeading' => true])
             </div>
+        </section>
+
+        <section class="panel tab-panel" data-tab="toko" aria-labelledby="tab-stores-title">
+            <div class="panel-heading" id="tab-stores-head">
+                <div>
+                    <h2 id="tab-stores-title">Kelola Toko</h2>
+                    <p>Buat toko baru, pindah toko aktif, dan undang pengelola lain.</p>
+                </div>
+            </div>
+            @include('admin.partials.stores')
         </section>
     </main>
 </div>

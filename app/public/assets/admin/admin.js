@@ -600,6 +600,16 @@ document.querySelectorAll('.tab-link').forEach(btn => btn.addEventListener('clic
 const urlTab = new URLSearchParams(window.location.search).get('tab');
 if (urlTab) switchTab(urlTab);
 
+// Store switcher: re-post to the activate endpoint of the chosen store.
+document.querySelectorAll('[data-store-switch]').forEach(form => {
+    const select = form.querySelector('select[data-activate-template]');
+    if (!select) return;
+    select.addEventListener('change', () => {
+        form.action = select.dataset.activateTemplate.replace('__ID__', encodeURIComponent(select.value));
+        form.submit();
+    });
+});
+
 document.querySelectorAll('.stat-card').forEach(card => {
     card.addEventListener('click', () => switchTab(card.dataset.tab));
 });

@@ -16,6 +16,7 @@ class Category extends Model
     protected $table = 'categories';
 
     protected $fillable = [
+        'store_id',
         'name',
         'slug',
         'sort_order',
@@ -37,6 +38,14 @@ class Category extends Model
                 $category->slug = Str::slug($category->name);
             }
         });
+    }
+
+    /**
+     * Store that owns this category.
+     */
+    public function store()
+    {
+        return $this->belongsTo(Store::class);
     }
 
     /**

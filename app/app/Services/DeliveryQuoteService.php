@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Services\EventLogger;
+use App\Support\StoreSettings;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -32,7 +33,7 @@ class DeliveryQuoteService
      */
     public function quote(string $address, bool $fallback = false): array
     {
-        $settings = DB::table('store_settings')->pluck('value', 'key')->all();
+        $settings = StoreSettings::forStore();
         $originLat = $this->coordinate($settings['store_latitude'] ?? null, -90, 90);
         $originLon = $this->coordinate($settings['store_longitude'] ?? null, -180, 180);
         if ($originLat === null || $originLon === null) {
@@ -127,7 +128,7 @@ class DeliveryQuoteService
      */
     public function quoteForCoordinates(string $address, float $destinationLat, float $destinationLon): array
     {
-        $settings = DB::table('store_settings')->pluck('value', 'key')->all();
+        $settings = StoreSettings::forStore();
         $originLat = $this->coordinate($settings['store_latitude'] ?? null, -90, 90);
         $originLon = $this->coordinate($settings['store_longitude'] ?? null, -180, 180);
         if ($originLat === null || $originLon === null) {
@@ -324,7 +325,7 @@ class DeliveryQuoteService
      */
     private function recalculateFee(array $payload): int
     {
-        $settings = DB::table('store_settings')->pluck('value', 'key')->all();
+        $settings = StoreSettings::forStore();
         $baseFee = max(0, (int) ($settings['delivery_fee'] ?? config('store.delivery_fee', 0)));
 
         if (($payload['quote_source'] ?? '') === 'base_fee') {
@@ -351,7 +352,7 @@ class DeliveryQuoteService
 
     private function quoteTtlMinutes(): int
     {
-        $ttl = (int) DB::table('store_settings')->where('key', 'delivery_quote_ttl_minutes')->value('value');
+        $ttl = (int) StoreSettings::value('delivery_quote_ttl_minutes');
 
         return $ttl > 0 ? $ttl : 15;
     }

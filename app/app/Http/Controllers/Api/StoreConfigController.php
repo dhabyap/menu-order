@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Services\EventLogger;
 use App\Support\StoreBrand;
 use App\Support\StoreHours;
-use Illuminate\Support\Facades\DB;
+use App\Support\StoreSettings;
 
 /**
  * Controller for managing store configuration.
@@ -23,7 +23,7 @@ class StoreConfigController extends Controller
      */
     public function index()
     {
-        $settings = DB::table('store_settings')->pluck('value', 'key');
+        $settings = collect(StoreSettings::forStore());
         $whatsapp = trim((string) ($settings['whatsapp'] ?? ''));
         if ($whatsapp === '') {
             $whatsapp = trim((string) config('store.whatsapp', ''));

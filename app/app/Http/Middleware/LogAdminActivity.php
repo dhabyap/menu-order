@@ -19,6 +19,9 @@ class LogAdminActivity
         'admin.orders.update' => 'Mengubah status pesanan',
         'admin.settings.update' => 'Mengubah pengaturan toko',
         'admin.backups.now' => 'Membuat backup database',
+        'admin.stores.store' => 'Membuat toko baru',
+        'admin.stores.activate' => 'Berpindah toko aktif',
+        'admin.admins.store' => 'Membuat akun pengelola baru',
     ];
 
     /**
@@ -72,6 +75,7 @@ class LogAdminActivity
 
         if (! $failed) {
             ActivityLog::create([
+                'store_id' => app(\App\Support\ActiveStore::class)->id(),
                 'user_email' => $request->user('admin')?->email,
                 'action' => $routeName,
                 'description' => $description,
