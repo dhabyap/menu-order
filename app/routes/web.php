@@ -30,6 +30,12 @@ Route::get('/', function () {
     return view('catalog', ['settings' => $settings]);
 });
 
+// Order confirmation page. Keyed by the private tracking token (not the short
+// order code) so the page never exposes customer data to a guessable URL.
+Route::get('/checkout/success/{token}', App\Http\Controllers\CheckoutSuccessController::class)
+    ->middleware('throttle:30,1')
+    ->name('checkout.success');
+
 Route::get('/track', [App\Http\Controllers\Api\OrderLookupController::class, 'showForm'])->name('track.form');
 Route::get('/track/{token}', [App\Http\Controllers\Api\OrderLookupController::class, 'showPublic'])
     ->middleware('throttle:30,1')

@@ -1,7 +1,7 @@
 @php
     $storeName = $storeName ?? (config('store.whatsapp_name') ?: 'Racik Tea');
     $storeInitial = mb_substr($storeName, 0, 1);
-    $whatsappNumber = $order->whatsapp ?? preg_replace('/\D/', '', (string) config('store.whatsapp', ''));
+    $whatsappNumber = $whatsappNumber ?? '';
     $copyText = $message ?? (function () use ($order, $items, $storeName) {
         $lines = [
             "PESANAN BARU - {$storeName}",
@@ -151,12 +151,21 @@
     </div>
 
     <div class="success-actions">
+        @if(!empty($waUrl))
         <a href="{{ $waUrl }}" class="button button-primary button-lg" target="_blank" rel="noopener">
             <span aria-hidden="true">💬</span> Kirim ke WhatsApp
         </a>
+        @else
+        <p class="success-fallback">Nomor WhatsApp toko belum diatur. Simpan kode pesanan ini dan hubungi toko secara langsung.</p>
+        @endif
         <button class="button button-secondary button-lg" type="button" onclick="copyOrderDetails()">
             <span aria-hidden="true">📋</span> Salin Rincian
         </button>
+        @if(!empty($trackingUrl))
+        <a href="{{ $trackingUrl }}" class="button button-secondary button-lg">
+            <span aria-hidden="true">🧾</span> Lihat Status Pesanan
+        </a>
+        @endif
     </div>
 
     @if($whatsappNumber !== '')
