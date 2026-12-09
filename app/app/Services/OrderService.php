@@ -17,7 +17,10 @@ use RuntimeException;
  */
 class OrderService
 {
-    public function __construct(private readonly DeliveryQuoteService $deliveryQuotes) {}
+    public function __construct(
+        private readonly DeliveryQuoteService $deliveryQuotes,
+        private readonly WhatsAppLinkService $whatsappLinks,
+    ) {}
 
     /**
      * Validation messages that the API contract exposes to customers.
@@ -174,6 +177,7 @@ class OrderService
                 'id' => $id,
                 'code' => $code,
                 'tracking_token' => $trackingToken,
+                'tracking_url' => url("/track/{$trackingToken}"),
                 'customer_name' => $data['name'],
                 'phone' => $data['phone'],
                 'address' => $data['address'] ?? null,
@@ -185,6 +189,18 @@ class OrderService
                 'delivery_distance_meters' => $deliveryQuote['distance_meters'] ?? null,
                 'items' => $items,
                 'whatsapp' => $whatsapp,
+                'whatsapp_url' => $this->whatsappUrl([
+                    'code' => $code,
+                    'customer_name' => $data['name'],
+                    'phone' => $data['phone'],
+                    'address' => $data['address'] ?? null,
+                    'service' => $data['service'],
+                    'note' => $data['note'] ?? null,
+                    'subtotal' => $subtotal,
+                    'service_fee' => $fee,
+                    'total' => $total,
+                    'created_at' => now(),
+                ], $items, $trackingToken, $whatsapp),
             ];
         } catch (RuntimeException $e) {
             // Business rejections already logged at their throw site.
@@ -200,11 +216,15 @@ class OrderService
     private function resultFromOrder(object $order): array
     {
         $items = is_string($order->items) ? json_decode($order->items, true) : $order->items;
+        $items = is_array($items) ? $items : [];
+        $trackingToken = $this->decryptTrackingToken($order->tracking_token_encrypted ?? null);
+        $whatsapp = $this->resolveWhatsApp();
 
         return [
             'id' => (int) $order->id,
             'code' => $order->code,
-            'tracking_token' => $this->decryptTrackingToken($order->tracking_token_encrypted ?? null),
+            'tracking_token' => $trackingToken,
+            'tracking_url' => $trackingToken ? url("/track/{$trackingToken}") : null,
             'customer_name' => $order->customer_name,
             'phone' => $order->phone,
             'address' => $order->address,
@@ -214,9 +234,39 @@ class OrderService
             'service_fee' => (int) $order->service_fee,
             'total' => (int) $order->total,
             'delivery_distance_meters' => $order->delivery_distance_meters ?? null,
-            'items' => is_array($items) ? $items : [],
-            'whatsapp' => $this->resolveWhatsApp(),
+            'items' => $items,
+            'whatsapp' => $whatsapp,
+            'whatsapp_url' => $this->whatsappUrl([
+                'code' => $order->code,
+                'customer_name' => $order->customer_name,
+                'phone' => $order->phone,
+                'address' => $order->address,
+                'service' => $order->service,
+                'note' => $order->note,
+                'subtotal' => (int) $order->subtotal,
+                'service_fee' => (int) $order->service_fee,
+                'total' => (int) $order->total,
+                'created_at' => $order->created_at,
+            ], $items, $trackingToken, $whatsapp),
         ];
+    }
+
+    /**
+     * wa.me deep link for an order, or null when no store number is set.
+     *
+     * @param  array<string, mixed>  $order
+     * @param  array<int, array<string, mixed>>  $items
+     */
+    private function whatsappUrl(array $order, array $items, ?string $trackingToken, string $whatsapp): ?string
+    {
+        if ($whatsapp === '') {
+            return null;
+        }
+
+        return $this->whatsappLinks->url(
+            $whatsapp,
+            $this->whatsappLinks->message($order, $items, $this->whatsappLinks->storeName(), $trackingToken),
+        );
     }
 
     /**

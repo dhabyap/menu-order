@@ -1366,6 +1366,11 @@
       if (buttonLabel) buttonLabel.textContent = "Menyimpan…";
       updateCartUI();
 
+      // Open the WhatsApp tab synchronously, while the click still counts as a
+      // user gesture. Its destination is filled in once the order is saved;
+      // opening it after the await would be blocked by popup blockers.
+      const whatsappWindow = window.open("about:blank", "_blank");
+
       let savedOrder;
       try {
         const response = await fetch("/api/orders", {
@@ -1388,6 +1393,7 @@
           throw new Error(message);
         }
       } catch (error) {
+        if (whatsappWindow && !whatsappWindow.closed) whatsappWindow.close();
         const message = error.message || "Pesanan gagal disimpan. Coba lagi.";
         showCheckoutFeedback(message);
         toast(message);
@@ -1398,9 +1404,6 @@
         updateCartUI();
       }
 
-      // Redirect to the success page instead of opening WhatsApp directly.
-      // The success page shows the order details and a "Kirim ke WhatsApp"
-      // button, so a blocked popup or a closed tab cannot lose the order.
       clearCheckoutToken();
       closeCart();
       cart = [];
@@ -1408,17 +1411,31 @@
       updateCartUI();
       renderProducts();
 
-      // Keyed by the private tracking token, never the guessable order code.
-      // Without a token (rotated APP_KEY on a retried checkout) fall back to
-      // the public lookup page instead of a dead link.
       const trackingToken = savedOrder.tracking_token;
-      if (!trackingToken) {
-        toast(`Pesanan ${savedOrder.code} tersimpan.`);
-        window.location.href = "/track";
-        return;
+      const trackingUrl = trackingToken
+        ? `/track/${encodeURIComponent(trackingToken)}`
+        : "/track";
+
+      // The order is already saved, so the hand-off can never lose it:
+      // WhatsApp opens in a new tab, this tab becomes the order detail page.
+      const waUrl = savedOrder.whatsapp_url;
+      if (waUrl) {
+        if (whatsappWindow && !whatsappWindow.closed) {
+          whatsappWindow.location.href = waUrl;
+        } else {
+          // Popup blocked: fall back to the confirmation page, which carries
+          // the same WhatsApp link as a plain anchor.
+          window.location.href = trackingToken
+            ? `/checkout/success/${encodeURIComponent(trackingToken)}`
+            : trackingUrl;
+          return;
+        }
+      } else if (whatsappWindow && !whatsappWindow.closed) {
+        whatsappWindow.close();
       }
 
-      window.location.href = `/checkout/success/${encodeURIComponent(trackingToken)}`;
+      toast(`Pesanan ${savedOrder.code} tersimpan.`);
+      window.location.href = trackingUrl;
     };
 
     // Copy format
