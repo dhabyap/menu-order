@@ -9,7 +9,7 @@ Sumber kebenaran scope tetap [`feature_list.json`](./feature_list.json).
 | --- | --- | --- | --- | --- |
 | F-064 | Fondasi skema multi-toko | ✅ Selesai | `0f7c14a` | `MultiStoreSchemaTest.php` (7 test, 40 assertion) |
 | F-065 | Manajemen banyak toko & akun pengelola | ✅ Selesai | `a2ef4f7` | `AdminStoreManagementTest.php` (6 test, 38 assertion) |
-| F-066 | Isolasi query & otorisasi admin per toko | ✅ Selesai | `e7558e3` | `MultiStoreIsolationTest.php` (12 test, 95 assertion) |
+| F-066 | Isolasi query & otorisasi admin per toko | ✅ Selesai | `8f41ad7` | `MultiStoreIsolationTest.php` (12 test, 95 assertion) |
 | F-067 | Routing katalog & API publik per toko | ⬜ Belum dikerjakan | — | `MultiStoreRoutingTest.php` (belum ada) |
 | F-068 | Isolasi storage upload & cache per toko | ⬜ Belum dikerjakan | — | `MultiStoreStorageTest.php` (belum ada) |
 
