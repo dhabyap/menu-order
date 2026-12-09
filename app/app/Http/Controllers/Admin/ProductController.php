@@ -6,15 +6,20 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreProductRequest;
 use App\Services\EventLogger;
 use App\Services\ProductImageService;
+use App\Support\ActiveStore;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 /**
  * Manages the product catalog from the admin dashboard.
  */
 class ProductController extends Controller
 {
-    public function __construct(private readonly ProductImageService $images) {}
+    public function __construct(
+        private readonly ProductImageService $images,
+        private readonly ActiveStore $activeStore,
+    ) {}
 
     /**
      * Store a new menu item.
@@ -22,10 +27,12 @@ class ProductController extends Controller
     public function store(StoreProductRequest $request)
     {
         $data = $request->validated();
+        $storeId = $this->activeStore->id();
         $categoryId = $this->syncCategory($data['category']);
         $imagePath = $request->hasFile('image') ? $this->images->store($request->file('image')) : null;
 
         $product = DB::table('products')->insert([
+            'store_id' => $storeId,
             'category_id' => $categoryId,
             'prototype_id' => (string) Str::uuid(),
             'name' => $data['name'],
@@ -36,7 +43,7 @@ class ProductController extends Controller
             'options' => ($data['options_json'] ?? '[]') ?: '[]',
             'available' => true,
             'is_recommended' => $request->boolean('is_recommended'),
-            'sort_order' => DB::table('products')->max('sort_order') + 1,
+            'sort_order' => (int) DB::table('products')->where('store_id', $storeId)->max('sort_order') + 1,
             'created_at' => now(),
             'updated_at' => now(),
         ]);
@@ -57,8 +64,7 @@ class ProductController extends Controller
     public function update(StoreProductRequest $request, int $id)
     {
         $data = $request->validated();
-        $product = DB::table('products')->where('id', $id)->first();
-        abort_unless($product, 404);
+        $product = $this->findProduct($id);
 
         $categoryId = $this->syncCategory($data['category']);
         $imagePath = $product->image_path;
@@ -107,8 +113,7 @@ class ProductController extends Controller
      */
     public function toggle(int $id)
     {
-        $product = DB::table('products')->where('id', $id)->first();
-        abort_unless($product, 404);
+        $product = $this->findProduct($id);
 
         $nowAvailable = ! $product->available;
 
@@ -134,8 +139,7 @@ class ProductController extends Controller
      */
     public function destroy(int $id)
     {
-        $product = DB::table('products')->where('id', $id)->first();
-        abort_unless($product, 404);
+        $product = $this->findProduct($id);
 
         DB::table('products')->where('id', $id)->delete();
         $this->images->delete($product->image_path);
@@ -154,9 +158,12 @@ class ProductController extends Controller
      */
     public function reorder(\Illuminate\Http\Request $request)
     {
+        $storeId = $this->activeStore->id();
+        $ownedIds = DB::table('products')->where('store_id', $storeId)->pluck('id')->all();
+
         $validated = $request->validate([
             'order' => 'required|array|min:1',
-            'order.*' => 'integer|exists:products,id',
+            'order.*' => ['integer', Rule::in($ownedIds)],
         ]);
 
         DB::transaction(function () use ($validated) {
@@ -171,18 +178,40 @@ class ProductController extends Controller
     }
 
     /**
+     * Load a product that belongs to the active store, or fail with 404.
+     *
+     * Cross-store IDs must look like missing rows, not forbidden ones, so a
+     * probe cannot confirm that another store's product exists.
+     */
+    private function findProduct(int $id): object
+    {
+        $product = DB::table('products')
+            ->where('id', $id)
+            ->where('store_id', $this->activeStore->id())
+            ->first();
+
+        abort_unless($product, 404);
+
+        return $product;
+    }
+
+    /**
      * Create or update the category row matching the given name.
      */
     private function syncCategory(string $name): int
     {
+        $storeId = $this->activeStore->id();
         $slug = Str::slug($name);
 
         DB::table('categories')->updateOrInsert(
-            ['slug' => $slug],
+            ['store_id' => $storeId, 'slug' => $slug],
             ['name' => $name, 'active' => true, 'updated_at' => now(), 'created_at' => now()]
         );
 
-        return (int) DB::table('categories')->where('slug', $slug)->value('id');
+        return (int) DB::table('categories')
+            ->where('store_id', $storeId)
+            ->where('slug', $slug)
+            ->value('id');
     }
 
     /**

@@ -14,6 +14,7 @@ class EventLog extends Model
     protected $table = 'event_logs';
 
     protected $fillable = [
+        'store_id',
         'event',
         'level',
         'status',

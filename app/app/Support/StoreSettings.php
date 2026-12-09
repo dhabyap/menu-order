@@ -2,7 +2,6 @@
 
 namespace App\Support;
 
-use App\Models\Store;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -11,7 +10,8 @@ use Illuminate\Support\Facades\Schema;
  *
  * Before multi-store support these queries were unscoped, so they returned the
  * rows of whichever store was written last. Every reader now names its store
- * explicitly; callers that have no store in hand fall back to the default one.
+ * explicitly; callers that have no store in hand fall back to the store the
+ * current request belongs to.
  */
 class StoreSettings
 {
@@ -27,7 +27,7 @@ class StoreSettings
         $query = DB::table('store_settings');
 
         if (Schema::hasColumn('store_settings', 'store_id')) {
-            $query->where('store_id', $storeId ?? Store::DEFAULT_ID);
+            $query->where('store_id', $storeId ?? StoreContext::current());
         }
 
         return $query->pluck('value', 'key')->all();

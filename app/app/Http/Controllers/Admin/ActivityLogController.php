@@ -5,13 +5,19 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\EventLog;
+use App\Support\ActiveStore;
 use Illuminate\Http\Request;
 
 class ActivityLogController extends Controller
 {
+    public function __construct(private readonly ActiveStore $activeStore) {}
+
     public function index()
     {
-        $logs = ActivityLog::latest('created_at')->limit(50)->get();
+        $logs = ActivityLog::where('store_id', $this->activeStore->id())
+            ->latest('created_at')
+            ->limit(50)
+            ->get();
 
         return response()->json([
             'logs' => $logs,
@@ -24,7 +30,9 @@ class ActivityLogController extends Controller
      */
     public function systemLog(Request $request)
     {
-        $query = EventLog::latest('created_at')->limit(100);
+        $query = EventLog::where('store_id', $this->activeStore->id())
+            ->latest('created_at')
+            ->limit(100);
 
         if ($event = $request->input('event')) {
             $query->where('event', 'like', '%'.$event.'%');

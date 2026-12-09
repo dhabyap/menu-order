@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Services\EventLogger;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 
 class BackupDatabase extends Command
@@ -14,7 +15,7 @@ class BackupDatabase extends Command
      *
      * @var string
      */
-    protected $signature = 'backup:database {--disk=local}';
+    protected $signature = 'backup:database {--disk=local} {--store= : Dump only the data of this store id}';
 
     /**
      * The console command description.
@@ -32,14 +33,17 @@ class BackupDatabase extends Command
             return 1;
         }
 
+        $storeId = $this->option('store') !== null ? (int) $this->option('store') : null;
+
         EventLogger::success('backup.started', [
             'trigger' => app()->runningInConsole() ? 'cli' : 'web',
             'disk' => $diskName,
+            'store_id' => $storeId,
             'user' => auth()->check() ? auth()->user()->email : null,
         ], null);
 
         $startedAt = microtime(true);
-        $sql = $this->dumpSql();
+        $sql = $this->dumpSql($storeId);
 
         if ($sql === false) {
             $this->error('Gagal membuat backup database.');
@@ -47,12 +51,13 @@ class BackupDatabase extends Command
                 'trigger' => app()->runningInConsole() ? 'cli' : 'web',
                 'disk' => $diskName,
                 'reason' => 'dump_sql_failed',
+                'store_id' => $storeId,
                 'duration_ms' => (int) round((microtime(true) - $startedAt) * 1000),
             ]);
             return 1;
         }
 
-        $filename = 'backup-'.now()->format('Y-m-d_His').'.sql';
+        $filename = 'backup'.($storeId !== null ? '-store'.$storeId : '').'-'.now()->format('Y-m-d_His').'.sql';
         $localPath = storage_path("app/backups/{$filename}");
 
         // Ensure local directory exists
@@ -72,6 +77,7 @@ class BackupDatabase extends Command
                 'disk' => 's3',
                 'filename' => $filename,
                 'size_bytes' => $sizeBytes,
+                'store_id' => $storeId,
                 'duration_ms' => (int) round((microtime(true) - $startedAt) * 1000),
             ]);
         } else {
@@ -81,6 +87,7 @@ class BackupDatabase extends Command
                 'disk' => 'local',
                 'filename' => $filename,
                 'size_bytes' => $sizeBytes,
+                'store_id' => $storeId,
                 'duration_ms' => (int) round((microtime(true) - $startedAt) * 1000),
             ]);
         }
@@ -90,14 +97,14 @@ class BackupDatabase extends Command
         return 0;
     }
 
-    private function dumpSql(): string
+    private function dumpSql(?int $storeId = null): string
     {
-        $sql = "-- Backup Toko\n-- Generated: ".now()->toDateTimeString()."\n\n";
+        $sql = "-- Backup Toko".($storeId !== null ? " (store_id={$storeId})" : '')."\n-- Generated: ".now()->toDateTimeString()."\n\n";
 
         $tables = $this->listTables();
 
         foreach ($tables as $table) {
-            $sql .= $this->dumpTable($table);
+            $sql .= $this->dumpTable($table, $storeId);
         }
 
         return $sql;
@@ -117,7 +124,7 @@ class BackupDatabase extends Command
         return collect($rows)->map(fn ($row) => array_values((array) $row)[0])->all();
     }
 
-    private function dumpTable(string $table): string
+    private function dumpTable(string $table, ?int $storeId = null): string
     {
         $sql = '';
         $driver = DB::connection()->getDriverName();
@@ -137,7 +144,7 @@ class BackupDatabase extends Command
                 }
             }
 
-            $rows = DB::table($table)->get();
+            $rows = $this->tableRows($table, $storeId);
             foreach ($rows as $row) {
                 $values = collect((array) $row)->map(function ($value) {
                     return $value === null ? 'NULL' : "'".addslashes((string) $value)."'";
@@ -150,12 +157,53 @@ class BackupDatabase extends Command
         } catch (\Exception $e) {
             EventLogger::fail('backup.table_failed', [
                 'table' => $table,
+                'store_id' => $storeId,
                 'exception' => $e->getMessage(),
             ]);
             $sql .= "-- Warning: failed to dump table {$table}: ".$e->getMessage()."\n\n";
         }
 
         return $sql;
+    }
+
+    /**
+     * Rows to dump for one table.
+     *
+     * A store-scoped backup only contains rows owned by that store. Tenant
+     * tables are filtered by `store_id`; the store registry itself is limited
+     * to the requested store so a restore cannot recreate other tenants.
+     *
+     * @return \Illuminate\Support\Collection<int, object>
+     */
+    private function tableRows(string $table, ?int $storeId)
+    {
+        $query = DB::table($table);
+
+        if ($storeId === null) {
+            return $query->get();
+        }
+
+        if ($table === 'stores') {
+            return $query->where('id', $storeId)->get();
+        }
+
+        if ($table === 'admin_store') {
+            return $query->where('store_id', $storeId)->get();
+        }
+
+        if ($this->isTenantTable($table)) {
+            return $query->where('store_id', $storeId)->get();
+        }
+
+        return $query->get();
+    }
+
+    /**
+     * Tables that belong to exactly one store.
+     */
+    private function isTenantTable(string $table): bool
+    {
+        return Schema::hasTable($table) && Schema::hasColumn($table, 'store_id');
     }
 
     private function purgeOldBackups(string $diskName): void

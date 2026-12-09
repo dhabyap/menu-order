@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Services\EventLogger;
+use App\Support\ActiveStore;
 use App\Support\OrderStatus;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -14,12 +15,14 @@ use Illuminate\Validation\Rule;
  */
 class OrderController extends Controller
 {
+    public function __construct(private readonly ActiveStore $activeStore) {}
+
     /**
      * Lightweight polling payload for the dashboard.
      */
     public function index()
     {
-        $orders = DB::table('orders');
+        $orders = DB::table('orders')->where('store_id', $this->activeStore->id());
 
         $recent = (clone $orders)
             ->latest()
@@ -51,7 +54,7 @@ class OrderController extends Controller
      */
     public function table(Request $request)
     {
-        $query = DB::table('orders');
+        $query = DB::table('orders')->where('store_id', $this->activeStore->id());
 
         if ($status = $request->query('status')) {
             $query->where('status', $status);
@@ -85,7 +88,10 @@ class OrderController extends Controller
      */
     public function show(int $id)
     {
-        $order = DB::table('orders')->find($id);
+        $order = DB::table('orders')
+            ->where('id', $id)
+            ->where('store_id', $this->activeStore->id())
+            ->first();
 
         abort_unless($order, 404);
 
@@ -115,9 +121,12 @@ class OrderController extends Controller
      */
     public function update(Request $request, int $id)
     {
-        abort_unless(DB::table('orders')->where('id', $id)->exists(), 404);
+        $storeId = $this->activeStore->id();
 
-        $oldStatus = DB::table('orders')->where('id', $id)->value('status');
+        $order = DB::table('orders')->where('id', $id)->where('store_id', $storeId)->first();
+        abort_unless($order, 404);
+
+        $oldStatus = $order->status;
 
         $rules = [
             'status' => ['required', Rule::in(array_keys(OrderStatus::labels()))],
@@ -170,7 +179,10 @@ class OrderController extends Controller
      */
     public function export()
     {
-        $orders = DB::table('orders')->latest()->get();
+        $orders = DB::table('orders')
+            ->where('store_id', $this->activeStore->id())
+            ->latest()
+            ->get();
 
         $filename = 'pesanan-'.now()->format('Y-m-d').'.csv';
         $headers = [

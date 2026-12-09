@@ -48,13 +48,15 @@ Route::middleware(['auth:admin', 'active.store', 'log.activity'])->prefix('admin
     Route::get('/orders/table', [OrderController::class, 'table'])->name('admin.orders.table');
     Route::get('/orders/export', [OrderController::class, 'export'])->name('admin.orders.export');
     Route::get('/backups', [App\Http\Controllers\Admin\BackupController::class, 'index'])->name('admin.backups.index');
-    Route::post('/backups/now', function () {
-        $exitCode = \Artisan::call(\App\Console\Commands\BackupDatabase::class);
+    Route::post('/backups/now', function (\App\Support\ActiveStore $activeStore) {
+        $storeId = $activeStore->id();
+        $exitCode = \Artisan::call(\App\Console\Commands\BackupDatabase::class, ['--store' => $storeId]);
 
         if ($exitCode !== 0) {
             EventLogger::fail('backup.failed', [
                 'trigger' => 'web',
                 'exit_code' => $exitCode,
+                'store_id' => $storeId,
                 'user' => auth('admin')->check() ? auth('admin')->user()->email : null,
             ]);
             return response()->json([], 500);
@@ -62,6 +64,7 @@ Route::middleware(['auth:admin', 'active.store', 'log.activity'])->prefix('admin
 
         EventLogger::success('backup.completed', [
             'trigger' => 'web',
+            'store_id' => $storeId,
             'filename' => 'unknown (Artisan exit 0)',
         ]);
         return response()->json(['message' => 'Backup selesai.']);

@@ -666,7 +666,7 @@
   {
     "id": "F-066",
     "description": "Isolasi query dan otorisasi admin per toko (scope active_store_id + policy/middleware)",
-    "passes": false,
+    "passes": true,
     "acceptance_criteria": [
       "Setiap query produk, kategori, order, pengaturan toko, dan log di dashboard difilter berdasarkan store_id toko aktif",
       "Admin A tidak dapat membaca atau mengubah data toko B (HTTP 403/404) lewat URL maupun manipulasi ID",

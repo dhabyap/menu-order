@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Product;
+use App\Support\ActiveStore;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -16,12 +17,17 @@ use Illuminate\Validation\Rule;
  */
 class CategoryController extends Controller
 {
+    public function __construct(private readonly ActiveStore $activeStore) {}
+
     /**
      * Display a listing of the resource.
      */
     public function index()
     {
-        $categories = Category::ordered()->get();
+        $categories = Category::query()
+            ->where('store_id', $this->activeStore->id())
+            ->ordered()
+            ->get();
 
         return view('admin.partials.categories', [
             'categories' => $categories,
@@ -33,12 +39,18 @@ class CategoryController extends Controller
      */
     public function store(Request $request)
     {
+        $storeId = $this->activeStore->id();
+
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:100', 'unique:categories,name'],
+            'name' => [
+                'required', 'string', 'max:100',
+                Rule::unique('categories', 'name')->where('store_id', $storeId),
+            ],
             'sort_order' => ['nullable', 'integer', 'min:0'],
             'active' => ['boolean'],
         ]);
 
+        $data['store_id'] = $storeId;
         $data['slug'] = Str::slug($data['name']);
         $data['sort_order'] = $data['sort_order'] ?? 0;
         $data['active'] = $data['active'] ?? true;
@@ -59,10 +71,14 @@ class CategoryController extends Controller
      */
     public function update(Request $request, string $id)
     {
-        $category = Category::findOrFail($id);
+        $category = $this->findCategory((int) $id);
+        $storeId = $this->activeStore->id();
 
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:100', Rule::unique('categories', 'name')->ignore($category->id)],
+            'name' => [
+                'required', 'string', 'max:100',
+                Rule::unique('categories', 'name')->where('store_id', $storeId)->ignore($category->id),
+            ],
             'sort_order' => ['nullable', 'integer', 'min:0'],
             'active' => ['boolean'],
         ]);
@@ -85,9 +101,11 @@ class CategoryController extends Controller
      */
     public function destroy(Request $request, string $id)
     {
-        $category = Category::findOrFail($id);
+        $category = $this->findCategory((int) $id);
 
-        $productsCount = Product::where('category_id', $id)->count();
+        $productsCount = Product::where('store_id', $this->activeStore->id())
+            ->where('category_id', $category->id)
+            ->count();
 
         if ($productsCount > 0) {
             return response()->json([
@@ -107,10 +125,13 @@ class CategoryController extends Controller
      */
     public function merge(Request $request)
     {
+        $storeId = $this->activeStore->id();
+        $ownedIds = Category::where('store_id', $storeId)->pluck('id')->all();
+
         $data = $request->validate([
             'ids' => ['required', 'array', 'min:2'],
-            'ids.*' => ['required', 'exists:categories,id'],
-            'target_id' => ['required', 'exists:categories,id'],
+            'ids.*' => ['required', Rule::in($ownedIds)],
+            'target_id' => ['required', Rule::in($ownedIds)],
         ]);
 
         $ids = $data['ids'];
@@ -123,12 +144,15 @@ class CategoryController extends Controller
             ], 422);
         }
 
-        DB::transaction(function () use ($ids, $targetId) {
+        DB::transaction(function () use ($ids, $targetId, $storeId) {
             // Move all products to target category
-            Product::whereIn('category_id', $ids)->update(['category_id' => $targetId]);
+            Product::where('store_id', $storeId)
+                ->whereIn('category_id', $ids)
+                ->update(['category_id' => $targetId]);
 
             // Delete source categories (excluding target)
-            Category::whereIn('id', $ids)
+            Category::where('store_id', $storeId)
+                ->whereIn('id', $ids)
                 ->where('id', '!=', $targetId)
                 ->delete();
         });
@@ -142,9 +166,12 @@ class CategoryController extends Controller
      */
     public function reorder(Request $request)
     {
+        $storeId = $this->activeStore->id();
+        $ownedIds = Category::where('store_id', $storeId)->pluck('id')->all();
+
         $validated = $request->validate([
-            'order' => 'required|array|min:1',
-            'order.*' => 'integer|exists:categories,id',
+            'order' => ['required', 'array', 'min:1'],
+            'order.*' => ['integer', Rule::in($ownedIds)],
         ]);
 
         DB::transaction(function () use ($validated) {
@@ -158,5 +185,13 @@ class CategoryController extends Controller
         }
 
         return back()->with('success', 'Urutan kategori disimpan.');
+    }
+
+    /**
+     * Load a category that belongs to the active store, or fail with 404.
+     */
+    private function findCategory(int $id): Category
+    {
+        return Category::where('store_id', $this->activeStore->id())->findOrFail($id);
     }
 }

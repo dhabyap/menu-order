@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Models\EventLog;
+use App\Models\Store;
+use App\Support\StoreContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -134,6 +136,7 @@ class EventLogger
 
         try {
             EventLog::create([
+                'store_id' => static::resolveStoreId($context),
                 'event' => $event,
                 'level' => $level,
                 'status' => $status,
@@ -150,6 +153,27 @@ class EventLogger
         } catch (Throwable) {
             // Audit persistence must never break the request flow.
             // The file log line above already captured the event.
+        }
+    }
+
+    /**
+     * Store that owns this event.
+     *
+     * Callers may pass `store_id` explicitly (background jobs, console
+     * commands); otherwise the request's store is used — the admin's active
+     * store inside the dashboard, the resolved store for customer traffic.
+     */
+    private static function resolveStoreId(array $context): int
+    {
+        if (isset($context['store_id']) && is_numeric($context['store_id'])) {
+            return (int) $context['store_id'];
+        }
+
+        try {
+            return StoreContext::current();
+        } catch (Throwable) {
+            // Schema not ready (early boot, partial migration) — use default.
+            return Store::DEFAULT_ID;
         }
     }
 
