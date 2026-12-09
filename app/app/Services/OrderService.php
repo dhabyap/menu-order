@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\StoreContext;
 use App\Support\StoreHours;
 use App\Support\StoreSettings;
 use Illuminate\Database\QueryException;
@@ -50,7 +51,10 @@ class OrderService
         // Retrying the same checkout (double click, lost response, popup retry)
         // must return the order that was already saved instead of creating a duplicate.
         if ($clientToken !== '') {
-            $existing = DB::table('orders')->where('client_token', $clientToken)->first();
+            $existing = DB::table('orders')
+                ->where('store_id', StoreContext::current())
+                ->where('client_token', $clientToken)
+                ->first();
             if ($existing) {
                 EventLogger::success('order.duplicate', [
                     'order_id' => $existing->id,
@@ -74,6 +78,7 @@ class OrderService
             }
 
             $products = DB::table('products')
+                ->where('store_id', StoreContext::current())
                 ->whereIn('prototype_id', collect($data['items'])->pluck('product_id'))
                 ->where('available', true)
                 ->get()
@@ -119,6 +124,7 @@ class OrderService
 
             try {
                 $id = DB::table('orders')->insertGetId([
+                    'store_id' => StoreContext::current(),
                     'code' => $code,
                     'client_token' => $clientToken !== '' ? $clientToken : null,
                     'tracking_token_hash' => hash('sha256', $trackingToken),
@@ -157,7 +163,10 @@ class OrderService
             } catch (QueryException $e) {
                 // A concurrent request may have inserted the same token first.
                 if ($clientToken !== '') {
-                    $existing = DB::table('orders')->where('client_token', $clientToken)->first();
+                    $existing = DB::table('orders')
+                        ->where('store_id', StoreContext::current())
+                        ->where('client_token', $clientToken)
+                        ->first();
                     if ($existing) {
                         return $this->resultFromOrder($existing);
                     }

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Support\StoreContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -33,6 +34,7 @@ class ProductViewController extends Controller
         }
 
         $product = DB::table('products')
+            ->where('store_id', StoreContext::current())
             ->where('prototype_id', $validated['product_id'])
             ->first(['id']);
 

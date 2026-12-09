@@ -20,7 +20,7 @@
 
 </head>
 
-<body>
+<body @if($storeSlug ?? null) data-store-slug="{{ $storeSlug }}" @endif>
   <div class="shell">
     <!-- Top Navigation Bar -->
     <header class="top" id="top">

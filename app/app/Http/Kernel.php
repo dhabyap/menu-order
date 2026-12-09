@@ -67,5 +67,6 @@ class Kernel extends HttpKernel
         'verified' => \Illuminate\Auth\Middleware\EnsureEmailIsVerified::class,
         'log.activity' => \App\Http\Middleware\LogAdminActivity::class,
         'active.store' => \App\Http\Middleware\EnsureActiveStore::class,
+        'resolve.store' => \App\Http\Middleware\ResolveStore::class,
     ];
 }

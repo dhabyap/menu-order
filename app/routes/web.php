@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\StoreController;
 use App\Http\Controllers\Admin\StoreSettingsController;
 use App\Services\EventLogger;
+use App\Support\StoreContext;
 use App\Support\StoreSettings;
 use Illuminate\Support\Facades\Route;
 
@@ -31,6 +32,24 @@ Route::get('/track', [App\Http\Controllers\Api\OrderLookupController::class, 'sh
 Route::get('/track/{token}', [App\Http\Controllers\Api\OrderLookupController::class, 'showPublic'])
     ->middleware('throttle:30,1')
     ->name('track.public');
+
+/*
+| Public catalog per store: /s/{slug}. Registered last so the slug segment can
+| never shadow a static route such as /track or /admin.
+*/
+Route::prefix('s/{store}')->middleware('resolve.store')->group(function () {
+    Route::get('/', function () {
+        return view('catalog', [
+            'settings' => StoreSettings::forStore(),
+            'storeSlug' => StoreContext::model()?->slug,
+        ]);
+    })->name('store.catalog');
+
+    Route::get('/track', [App\Http\Controllers\Api\OrderLookupController::class, 'showStoreForm'])->name('store.track.form');
+    Route::get('/track/{token}', [App\Http\Controllers\Api\OrderLookupController::class, 'showPublic'])
+        ->middleware('throttle:30,1')
+        ->name('store.track.public');
+});
 
 Route::get('/admin/login', [AuthController::class, 'showLoginForm'])->name('admin.login');
 Route::post('/admin/login', [AuthController::class, 'login'])->middleware('throttle:5,1')->name('admin.login.post');

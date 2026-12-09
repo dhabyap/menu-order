@@ -61,11 +61,20 @@ class StoreController extends Controller
                 Rule::notIn(config('shop.reserved_slugs', [])),
                 Rule::unique('stores', 'slug'),
             ],
+            'domain' => [
+                'nullable',
+                'string',
+                'max:190',
+                'regex:/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/',
+                Rule::unique('stores', 'domain'),
+            ],
         ], [
             'slug.lowercase' => 'Slug toko harus berupa huruf kecil.',
             'slug.alpha_dash' => 'Slug toko hanya boleh berisi huruf, angka, tanda hubung, dan garis bawah.',
             'slug.not_in' => 'Slug tersebut sudah dipakai halaman lain. Pilih slug lain.',
             'slug.unique' => 'Slug toko sudah digunakan.',
+            'domain.regex' => 'Domain harus berbentuk seperti kedai.contoh.com tanpa http:// atau path.',
+            'domain.unique' => 'Domain sudah dipakai toko lain.',
         ]);
 
         $slug = $data['slug'] ?? null;
@@ -75,6 +84,7 @@ class StoreController extends Controller
             $store = Store::create([
                 'name' => $data['name'],
                 'slug' => $slug,
+                'domain' => $data['domain'] ?? null,
                 'owner_admin_id' => $admin?->id,
                 'is_active' => true,
             ]);

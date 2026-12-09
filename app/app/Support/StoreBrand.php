@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\Store;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -11,11 +12,16 @@ class StoreBrand
 {
     public function current(): array
     {
-        $settings = StoreSettings::forStore(StoreContext::current());
+        $storeId = StoreContext::current();
+        $settings = StoreSettings::forStore($storeId);
         $path = $settings['logo_path'] ?? null;
 
+        // A freshly created store may have no settings rows yet; its name and
+        // tagline live on the stores table until the owner fills the settings.
+        $store = StoreContext::model() ?? Store::find($storeId);
+
         return [
-            'storeName' => $settings['store_name'] ?? 'Toko',
+            'storeName' => $settings['store_name'] ?? $store?->name ?? 'Toko',
             'storeTagline' => $settings['store_tagline'] ?? '',
             'logoUrl' => $path && Storage::disk('public')->exists($path) ? Storage::disk('public')->url($path) : null,
         ];

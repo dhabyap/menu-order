@@ -1,5 +1,8 @@
 
     // --- Data Initializer ---
+    // Per-store catalog pages set data-store-slug; the legacy page keeps "/api".
+    const storeSlug = document.body.dataset.storeSlug || "";
+    const API_BASE = storeSlug ? "/api/s/" + encodeURIComponent(storeSlug) : "/api";
     const fmt = (n) => "Rp" + Number(n || 0).toLocaleString("id-ID");
     document.getElementById("footerYear").textContent = new Date().getFullYear();
     let products = [];
@@ -29,7 +32,7 @@
 
     async function loadStoreConfig() {
       try {
-        const response = await fetch("/api/store-config", { headers: { Accept: "application/json" } });
+        const response = await fetch(API_BASE + "/store-config", { headers: { Accept: "application/json" } });
         if (!response.ok) return null;
         const config = await response.json();
 
@@ -486,7 +489,7 @@
       if (!address.trim()) return null;
       
       try {
-        const response = await fetch("/api/delivery-quote", {
+        const response = await fetch(API_BASE + "/delivery-quote", {
           method: "POST",
           headers: { 
             "Content-Type": "application/json",
@@ -724,7 +727,7 @@
           sessionId = crypto.randomUUID();
           localStorage.setItem('catalog_session_id', sessionId);
         }
-        fetch('/api/products/view', {
+        fetch(API_BASE + '/products/view', {
           method: 'POST',
           headers: { 
             'Content-Type': 'application/json', 
@@ -1055,7 +1058,7 @@
       btnRequestOtp.disabled = true;
 
       try {
-        const response = await fetch("/api/orders/lookup/otp", {
+        const response = await fetch(API_BASE + "/orders/lookup/otp", {
           method: "POST",
           headers: { "Content-Type": "application/json", "Accept": "application/json" },
           body: JSON.stringify({ phone }),
@@ -1109,7 +1112,7 @@
       btnFindHistory.disabled = true;
 
       try {
-        const response = await fetch("/api/orders/lookup", {
+        const response = await fetch(API_BASE + "/orders/lookup", {
           method: "POST",
           headers: { "Content-Type": "application/json", "Accept": "application/json" },
           body: JSON.stringify({ phone, otp_code: otpCode }),
@@ -1392,7 +1395,7 @@
 
       let savedOrder;
       try {
-        const response = await fetch("/api/orders", {
+        const response = await fetch(API_BASE + "/orders", {
           method: "POST",
           headers: { "Content-Type": "application/json", "Accept": "application/json" },
           body: JSON.stringify({

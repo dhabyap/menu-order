@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Services\EventLogger;
 use App\Support\StoreBrand;
+use App\Support\StoreContext;
 use App\Support\StoreHours;
 use App\Support\StoreSettings;
 
@@ -52,6 +53,7 @@ class StoreConfigController extends Controller
             'delivery_max_km' => (float) ($settings['delivery_max_km'] ?? 0),
             'delivery_enabled' => is_numeric($settings['store_latitude'] ?? null) && is_numeric($settings['store_longitude'] ?? null),
             'whatsapp' => $whatsapp,
+            'store_slug' => StoreContext::model()?->slug,
             'store_name' => $settings['store_name'] ?? 'Toko',
             'store_tagline' => $settings['store_tagline'] ?? '',
             'logo_url' => app(StoreBrand::class)->current()['logoUrl'],

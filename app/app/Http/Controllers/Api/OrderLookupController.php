@@ -8,6 +8,7 @@ use App\Http\Requests\RequestOtpRequest;
 use App\Services\EventLogger;
 use App\Services\OtpService;
 use App\Support\OrderStatus;
+use App\Support\StoreContext;
 use App\Support\StoreSettings;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Response;
@@ -86,6 +87,7 @@ class OrderLookupController extends Controller
         }
 
         $rows = DB::table('orders')
+            ->where('store_id', StoreContext::current())
             ->whereIn('phone', $this->phoneVariants($phone))
             ->orderByDesc('created_at')
             ->orderByDesc('id')
@@ -195,6 +197,19 @@ class OrderLookupController extends Controller
      */
     public function showForm()
     {
+        return $this->trackFormView();
+    }
+
+    /**
+     * Store-scoped variant of the tracking form (/s/{slug}/track).
+     */
+    public function showStoreForm()
+    {
+        return $this->trackFormView()->with('storeScoped', true);
+    }
+
+    private function trackFormView()
+    {
         $settings = $this->settings();
 
         EventLogger::success('track.form', [
@@ -213,6 +228,7 @@ class OrderLookupController extends Controller
         EventLogger::success('track.viewed', ['token_hash' => hash('sha256', $token)]);
 
         $order = DB::table('orders')
+            ->where('store_id', StoreContext::current())
             ->where('tracking_token_hash', hash('sha256', $token))
             ->first([
                 'code', 'customer_name', 'service',

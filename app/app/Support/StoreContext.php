@@ -41,6 +41,16 @@ class StoreContext
         return self::id();
     }
 
+    /**
+     * Store model resolved from the URL, when this is a public store route.
+     */
+    public static function model(): ?Store
+    {
+        $store = request()->attributes->get('resolved_store');
+
+        return $store instanceof Store ? $store : null;
+    }
+
     public static function forget(): void
     {
         self::$storeId = null;

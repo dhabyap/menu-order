@@ -33,14 +33,20 @@ class BackupDatabase extends Command
             return 1;
         }
 
-        $storeId = $this->option('store') !== null ? (int) $this->option('store') : null;
+        $storeId = $this->resolveStoreId($this->option('store'));
+
+        if ($storeId === false) {
+            $this->error("Toko '{$this->option('store')}' tidak ditemukan.");
+
+            return 1;
+        }
 
         EventLogger::success('backup.started', [
             'trigger' => app()->runningInConsole() ? 'cli' : 'web',
             'disk' => $diskName,
             'store_id' => $storeId,
             'user' => auth()->check() ? auth()->user()->email : null,
-        ], null);
+        ], null, null, $storeId);
 
         $startedAt = microtime(true);
         $sql = $this->dumpSql($storeId);
@@ -53,7 +59,7 @@ class BackupDatabase extends Command
                 'reason' => 'dump_sql_failed',
                 'store_id' => $storeId,
                 'duration_ms' => (int) round((microtime(true) - $startedAt) * 1000),
-            ]);
+            ], null, null, $storeId);
             return 1;
         }
 
@@ -79,7 +85,7 @@ class BackupDatabase extends Command
                 'size_bytes' => $sizeBytes,
                 'store_id' => $storeId,
                 'duration_ms' => (int) round((microtime(true) - $startedAt) * 1000),
-            ]);
+            ], null, null, $storeId);
         } else {
             $this->info("Backup disimpan: {$localPath}");
             EventLogger::success('backup.completed', [
@@ -89,12 +95,35 @@ class BackupDatabase extends Command
                 'size_bytes' => $sizeBytes,
                 'store_id' => $storeId,
                 'duration_ms' => (int) round((microtime(true) - $startedAt) * 1000),
-            ]);
+            ], null, null, $storeId);
         }
 
         $this->purgeOldBackups($diskName);
 
         return 0;
+    }
+
+    /**
+     * `--store` accepts a store id or slug; null means every store.
+     *
+     * @return int|null|false false when the given store does not exist.
+     */
+    private function resolveStoreId(?string $value)
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        if (! Schema::hasTable('stores')) {
+            return is_numeric($value) ? (int) $value : false;
+        }
+
+        $query = DB::table('stores');
+        $store = is_numeric($value)
+            ? $query->where('id', (int) $value)->first(['id'])
+            : $query->where('slug', $value)->first(['id']);
+
+        return $store ? (int) $store->id : false;
     }
 
     private function dumpSql(?int $storeId = null): string

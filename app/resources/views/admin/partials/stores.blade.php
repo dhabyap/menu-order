@@ -60,6 +60,11 @@
                             <input id="new-store-slug" name="slug" maxlength="60" value="{{ old('slug') }}" placeholder="cabang-kedua">
                             <span class="field-hint">Huruf kecil, angka, tanda hubung. Kosongkan untuk dibuat otomatis.</span>
                         </div>
+                        <div class="field">
+                            <label for="new-store-domain">Domain kustom (opsional)</label>
+                            <input id="new-store-domain" name="domain" maxlength="190" value="{{ old('domain') }}" placeholder="kedai.contoh.com">
+                            <span class="field-hint">Tanpa http:// atau path. Butuh DNS mengarah ke server ini.</span>
+                        </div>
                     </div>
                     <div class="form-actions">
                         <button class="button button-primary" type="submit">Buat Toko</button>

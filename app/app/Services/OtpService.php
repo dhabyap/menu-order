@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\StoreContext;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
@@ -142,8 +143,12 @@ class OtpService
             : '****';
     }
 
+    /**
+     * OTP keys are namespaced per store: one store's cooldown or burned code
+     * must never affect a customer looking up an order in another store.
+     */
     private function key(string $phone): string
     {
-        return 'otp:'.hash('sha256', $phone);
+        return 'otp:store'.StoreContext::current().':'.hash('sha256', $phone);
     }
 }

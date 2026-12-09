@@ -28,9 +28,9 @@ class EventLogger
      *
      * @param  array<string, mixed>  $context
      */
-    public static function success(string $event, array $context = [], ?string $requestId = null, ?string $actor = null): void
+    public static function success(string $event, array $context = [], ?string $requestId = null, ?string $actor = null, ?int $storeId = null): void
     {
-        static::write('info', $event, 'success', $context, $requestId, $actor);
+        static::write('info', $event, 'success', $context, $requestId, $actor, $storeId);
     }
 
     /**
@@ -48,9 +48,9 @@ class EventLogger
      *
      * @param  array<string, mixed>  $context
      */
-    public static function fail(string $event, array $context = [], ?string $requestId = null, ?string $actor = null): void
+    public static function fail(string $event, array $context = [], ?string $requestId = null, ?string $actor = null, ?int $storeId = null): void
     {
-        static::write('error', $event, 'failed', $context, $requestId, $actor);
+        static::write('error', $event, 'failed', $context, $requestId, $actor, $storeId);
     }
 
     /**
@@ -65,6 +65,7 @@ class EventLogger
         array $context = [],
         ?string $requestId = null,
         ?string $actor = null,
+        ?int $storeId = null,
     ): void {
         $level = in_array($level, self::LEVELS, true) ? $level : 'info';
 
@@ -136,7 +137,7 @@ class EventLogger
 
         try {
             EventLog::create([
-                'store_id' => static::resolveStoreId($context),
+                'store_id' => $storeId ?? static::resolveStoreId($context),
                 'event' => $event,
                 'level' => $level,
                 'status' => $status,
