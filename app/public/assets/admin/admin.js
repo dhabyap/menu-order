@@ -476,6 +476,12 @@ document.addEventListener('click', async (event) => {
     const go = event.target.closest('[data-go-tab]');
     if (go) return switchTab(go.dataset.goTab);
 
+    if (event.target.closest('[data-go-account]')) {
+        document.getElementById('akun').scrollIntoView({ block: 'center' });
+        document.getElementById('account-current').focus({ preventScroll: true });
+        return;
+    }
+
     const copy = event.target.closest('[data-copy]');
     if (copy) {
         try {

@@ -763,3 +763,6 @@ td, .menu-table td, .orders-table td { padding: 14px; }
     .share > span { flex: 1 0 100%; margin: 0 0 4px; }
     .share .button { flex: 1; min-height: 44px; }
 }
+
+.check-line, .field label.check-line { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; margin-top: 8px; font-weight: 600; cursor: pointer; }
+.check-line input, .field .check-line input[type="checkbox"] { flex: none; width: 18px; height: 18px; min-height: 0; margin: 0; padding: 0; accent-color: var(--brand); }

@@ -116,6 +116,7 @@
                     <h2 id="tab-settings-title">Pengaturan Toko</h2>
                     <p>Informasi ini digunakan pada halaman katalog dan saat pelanggan membuat pesanan.</p>
                 </div>
+                <button class="button button-soft" type="button" data-go-account>Ganti kata sandi</button>
             </div>
             <div class="settings-panel">
                 @include('admin.partials.settings', ['hideOwnHeading' => true])

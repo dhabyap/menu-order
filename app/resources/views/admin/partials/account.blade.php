@@ -1,6 +1,6 @@
 <section class="settings-section" id="akun" aria-labelledby="account-title">
-    <h3 id="account-title">Akun</h3>
-    <p>Email dan kata sandi untuk masuk ke dashboard.</p>
+    <h3 id="account-title">Akun dan kata sandi</h3>
+    <p>@if(auth('admin')->user()->isPlatformAdmin())Ini akun platformmu sendiri. Kata sandi admin toko direset dari halaman toko di panel platform.@else Email dan kata sandi untuk masuk ke dashboard.@endif</p>
     @if($errors->account->any())
         <div class="notice error" id="flash-errors" role="alert">{{ $errors->account->first() }}</div>
     @endif
@@ -15,6 +15,12 @@
         @if(config('admin.password') && strcasecmp((string) config('admin.email'), auth('admin')->user()->email) === 0)
             <p class="field-hint">Kata sandi di berkas .env server (ADMIN_PASSWORD) tetap bisa dipakai untuk akun ini.</p>
         @endif
+        <label class="check-line"><input type="checkbox" data-show-passwords> Tampilkan kata sandi</label>
         <div class="form-actions"><button class="button button-primary" type="submit">Simpan akun</button></div>
     </form>
 </section>
+<script>
+    document.querySelector('[data-show-passwords]').addEventListener('change', (event) => {
+        document.querySelectorAll('#akun input[name$="password"], #akun input[name="password_confirmation"]').forEach((input) => { input.type = event.target.checked ? 'text' : 'password'; });
+    });
+</script>

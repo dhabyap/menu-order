@@ -44,6 +44,6 @@ class AccountController extends Controller
 
         EventLogger::success('admin.account_updated', ['password_changed' => ! empty($data['password'])]);
 
-        return back()->with('success', 'Akun tersimpan.');
+        return back()->with('success', empty($data['password']) ? 'Akun tersimpan.' : 'Kata sandi sudah diganti.');
     }
 }
