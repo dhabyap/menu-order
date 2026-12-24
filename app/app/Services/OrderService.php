@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\CurrentStore;
 use App\Support\StoreHours;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Crypt;
@@ -31,7 +32,7 @@ class OrderService
 
     public const MESSAGE_STORE_CLOSED = 'Toko sedang tutup. Jam buka: %s - %s.';
 
-    public const MESSAGE_OPTION_REQUIRED = 'Pilih satu opsi untuk setiap kelompok racikan.';
+    public const MESSAGE_OPTION_REQUIRED = 'Pilih satu opsi untuk setiap kelompok pilihan.';
 
     public const MESSAGE_OPTION_INVALID = 'Opsi menu tidak valid.';
 
@@ -52,7 +53,7 @@ class OrderService
         // Retrying the same checkout (double click, lost response, popup retry)
         // must return the order that was already saved instead of creating a duplicate.
         if ($clientToken !== '') {
-            $existing = DB::table('orders')->where('client_token', $clientToken)->first();
+            $existing = CurrentStore::table('orders')->where('client_token', $clientToken)->first();
             if ($existing) {
                 EventLogger::success('order.duplicate', [
                     'order_id' => $existing->id,
@@ -75,7 +76,7 @@ class OrderService
                 $deliveryQuote = $this->deliveryQuotes->validateQuote($data['delivery_quote_id'], $data['address']);
             }
 
-            $products = DB::table('products')
+            $products = CurrentStore::table('products')
                 ->whereIn('prototype_id', collect($data['items'])->pluck('product_id'))
                 ->where('available', true)
                 ->get()
@@ -88,7 +89,7 @@ class OrderService
 
             [$items, $subtotal] = $this->buildItems($data['items'], $products);
 
-            $deliveryFee = DB::table('store_settings')->where('key', 'delivery_fee')->value('value');
+            $deliveryFee = CurrentStore::setting('delivery_fee');
             $whatsapp = $this->resolveWhatsApp();
             if ($whatsapp === '') {
                 EventLogger::rejected('order.rejected', ['reason' => 'whatsapp_not_configured']);
@@ -121,6 +122,7 @@ class OrderService
 
             try {
                 $id = DB::table('orders')->insertGetId([
+                    'store_id' => CurrentStore::id(),
                     'code' => $code,
                     'client_token' => $clientToken !== '' ? $clientToken : null,
                     'tracking_token_hash' => hash('sha256', $trackingToken),
@@ -159,7 +161,7 @@ class OrderService
             } catch (QueryException $e) {
                 // A concurrent request may have inserted the same token first.
                 if ($clientToken !== '') {
-                    $existing = DB::table('orders')->where('client_token', $clientToken)->first();
+                    $existing = CurrentStore::table('orders')->where('client_token', $clientToken)->first();
                     if ($existing) {
                         return $this->resultFromOrder($existing);
                     }
@@ -177,7 +179,7 @@ class OrderService
                 'id' => $id,
                 'code' => $code,
                 'tracking_token' => $trackingToken,
-                'tracking_url' => url("/track/{$trackingToken}"),
+                'tracking_url' => CurrentStore::url("/track/{$trackingToken}"),
                 'customer_name' => $data['name'],
                 'phone' => $data['phone'],
                 'address' => $data['address'] ?? null,
@@ -224,7 +226,7 @@ class OrderService
             'id' => (int) $order->id,
             'code' => $order->code,
             'tracking_token' => $trackingToken,
-            'tracking_url' => $trackingToken ? url("/track/{$trackingToken}") : null,
+            'tracking_url' => $trackingToken ? CurrentStore::url("/track/{$trackingToken}") : null,
             'customer_name' => $order->customer_name,
             'phone' => $order->phone,
             'address' => $order->address,
@@ -292,9 +294,9 @@ class OrderService
 
     private function resolveWhatsApp(): string
     {
-        $whatsapp = trim((string) DB::table('store_settings')->where('key', 'whatsapp')->value('value'));
+        $whatsapp = trim((string) CurrentStore::setting('whatsapp'));
 
-        return $whatsapp !== '' ? $whatsapp : trim((string) config('store.whatsapp', ''));
+        return $whatsapp !== '' ? $whatsapp : CurrentStore::fallbackWhatsApp();
     }
 
     /**
@@ -356,7 +358,7 @@ class OrderService
 
     private function ensureStoreIsOpen(): void
     {
-        $settings = DB::table('store_settings')
+        $settings = CurrentStore::table('store_settings')
             ->whereIn('key', ['open_time', 'close_time'])
             ->pluck('value', 'key')
             ->all();

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Product;
+use App\Support\CurrentStore;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -34,7 +35,7 @@ class CategoryController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:100', 'unique:categories,name'],
+            'name' => ['required', 'string', 'max:100', Rule::unique('categories', 'name')->where('store_id', CurrentStore::id())],
             'sort_order' => ['nullable', 'integer', 'min:0'],
             'active' => ['boolean'],
         ]);
@@ -62,7 +63,7 @@ class CategoryController extends Controller
         $category = Category::findOrFail($id);
 
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:100', Rule::unique('categories', 'name')->ignore($category->id)],
+            'name' => ['required', 'string', 'max:100', Rule::unique('categories', 'name')->where('store_id', CurrentStore::id())->ignore($category->id)],
             'sort_order' => ['nullable', 'integer', 'min:0'],
             'active' => ['boolean'],
         ]);
@@ -109,8 +110,8 @@ class CategoryController extends Controller
     {
         $data = $request->validate([
             'ids' => ['required', 'array', 'min:2'],
-            'ids.*' => ['required', 'exists:categories,id'],
-            'target_id' => ['required', 'exists:categories,id'],
+            'ids.*' => ['required', Rule::exists('categories', 'id')->where('store_id', CurrentStore::id())],
+            'target_id' => ['required', Rule::exists('categories', 'id')->where('store_id', CurrentStore::id())],
         ]);
 
         $ids = $data['ids'];
@@ -144,7 +145,7 @@ class CategoryController extends Controller
     {
         $validated = $request->validate([
             'order' => 'required|array|min:1',
-            'order.*' => 'integer|exists:categories,id',
+            'order.*' => ['integer', Rule::exists('categories', 'id')->where('store_id', CurrentStore::id())],
         ]);
 
         DB::transaction(function () use ($validated) {

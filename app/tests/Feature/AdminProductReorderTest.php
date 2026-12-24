@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -13,8 +12,8 @@ class AdminProductReorderTest extends TestCase
 
     private function adminHeaders(): array
     {
-        $user = User::factory()->create();
-        $this->actingAs($user, 'web');
+        $user = $this->admin();
+        $this->actingAs($user, 'admin');
 
         return ['HTTP_REFERER' => url('/admin')];
     }
@@ -31,9 +30,9 @@ class AdminProductReorderTest extends TestCase
         $this->adminHeaders();
 
         DB::table('products')->insert([
-            ['name' => 'A', 'price' => 1000, 'available' => true, 'sort_order' => 1, 'created_at' => now(), 'updated_at' => now()],
-            ['name' => 'B', 'price' => 2000, 'available' => true, 'sort_order' => 2, 'created_at' => now(), 'updated_at' => now()],
-            ['name' => 'C', 'price' => 3000, 'available' => true, 'sort_order' => 3, 'created_at' => now(), 'updated_at' => now()],
+            ['store_id' => 1, 'name' => 'A', 'price' => 1000, 'available' => true, 'sort_order' => 1, 'created_at' => now(), 'updated_at' => now()],
+            ['store_id' => 1, 'name' => 'B', 'price' => 2000, 'available' => true, 'sort_order' => 2, 'created_at' => now(), 'updated_at' => now()],
+            ['store_id' => 1, 'name' => 'C', 'price' => 3000, 'available' => true, 'sort_order' => 3, 'created_at' => now(), 'updated_at' => now()],
         ]);
 
         $ids = DB::table('products')->orderBy('sort_order')->pluck('id')->all();

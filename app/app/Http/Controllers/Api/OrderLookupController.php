@@ -7,10 +7,9 @@ use App\Http\Requests\LookupOrderRequest;
 use App\Http\Requests\RequestOtpRequest;
 use App\Services\EventLogger;
 use App\Services\OtpService;
+use App\Support\CurrentStore;
 use App\Support\OrderStatus;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Response;
-use Illuminate\Support\Facades\Schema;
 
 /**
  * Lets a customer look up their own orders by phone number.
@@ -85,7 +84,7 @@ class OrderLookupController extends Controller
             return Response::json(['message' => 'Kode OTP salah atau sudah kedaluwarsa'], 422);
         }
 
-        $rows = DB::table('orders')
+        $rows = CurrentStore::table('orders')
             ->whereIn('phone', $this->phoneVariants($phone))
             ->orderByDesc('created_at')
             ->orderByDesc('id')
@@ -212,7 +211,7 @@ class OrderLookupController extends Controller
         $settings = $this->settings();
         EventLogger::success('track.viewed', ['token_hash' => hash('sha256', $token)]);
 
-        $order = DB::table('orders')
+        $order = CurrentStore::table('orders')
             ->where('tracking_token_hash', hash('sha256', $token))
             ->first([
                 'code', 'customer_name', 'service',
@@ -257,8 +256,6 @@ class OrderLookupController extends Controller
      */
     private function settings(): array
     {
-        return Schema::hasTable('store_settings')
-            ? DB::table('store_settings')->pluck('value', 'key')->all()
-            : [];
+        return CurrentStore::settings()->all();
     }
 }

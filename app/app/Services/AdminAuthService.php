@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Admin;
+use App\Models\Store;
 use Illuminate\Support\Facades\Hash;
 
 /**
@@ -42,7 +43,7 @@ class AdminAuthService
             return false;
         }
 
-        if (! Hash::check($password, $admin->password)) {
+        if (! Hash::check($password, $admin->password) || ! $admin->store?->active) {
             return false;
         }
 
@@ -78,6 +79,7 @@ class AdminAuthService
         $admin = Admin::where('email', $expectedEmail)->first();
         if (! $admin) {
             $admin = Admin::create([
+                'store_id' => Store::default()->id,
                 'email' => $expectedEmail,
                 'password' => $expectedPassword,
             ]);
@@ -92,9 +94,10 @@ class AdminAuthService
     /**
      * Create a new admin user.
      */
-    public function createAdmin(string $email, string $password): Admin
+    public function createAdmin(Store $store, string $email, string $password): Admin
     {
         return Admin::create([
+            'store_id' => $store->id,
             'email' => $email,
             'password' => $password, // Will be hashed by model's cast
         ]);

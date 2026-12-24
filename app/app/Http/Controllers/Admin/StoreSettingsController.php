@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreSettingsRequest;
 use App\Services\EventLogger;
 use App\Services\ProductImageService;
-use Illuminate\Support\Facades\DB;
+use App\Support\CurrentStore;
 use Illuminate\Support\Facades\Storage;
 
 class StoreSettingsController extends Controller
@@ -27,7 +27,7 @@ class StoreSettingsController extends Controller
             );
         }
 
-        $oldLogo = DB::table('store_settings')->where('key', 'logo_path')->value('value');
+        $oldLogo = CurrentStore::setting('logo_path');
         $newLogo = null;
 
         if ($request->hasFile('logo')) {
@@ -52,14 +52,17 @@ class StoreSettingsController extends Controller
             'marketing_badges' => $data['marketing_badges'] ?? '',
             'open_time' => $data['open_time'] ?? null,
             'close_time' => $data['close_time'] ?? null,
+            'theme' => $data['theme'] ?? null,
+            'brand_color' => $data['brand_color'] ?? null,
+            'accent_color' => $data['accent_color'] ?? null,
         ] as $key => $value) {
-            DB::table('store_settings')->updateOrInsert(['key' => $key], ['value' => $value, 'updated_at' => now(), 'created_at' => now()]);
+            CurrentStore::putSetting($key, $value);
         }
 
         if ($newLogo) {
-            DB::table('store_settings')->updateOrInsert(['key' => 'logo_path'], ['value' => $newLogo, 'updated_at' => now(), 'created_at' => now()]);
+            CurrentStore::putSetting('logo_path', $newLogo);
         } elseif ($request->boolean('remove_logo')) {
-            DB::table('store_settings')->where('key', 'logo_path')->delete();
+            CurrentStore::table('store_settings')->where('key', 'logo_path')->delete();
         }
 
         if (($newLogo || $request->boolean('remove_logo')) && $oldLogo) {
@@ -85,6 +88,9 @@ class StoreSettingsController extends Controller
                 'marketing_badges',
                 'open_time',
                 'close_time',
+                'theme',
+                'brand_color',
+                'accent_color',
                 'logo_path',
             ])),
             'store_name' => $data['store_name'],

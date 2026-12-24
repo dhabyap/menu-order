@@ -13,6 +13,7 @@ class OrderLookupTest extends TestCase
     private function seedOrder(array $overrides = []): int
     {
         return DB::table('orders')->insertGetId(array_merge([
+            'store_id' => 1,
             'code' => 'RT-261022-A1IZW',
             'customer_name' => 'Pelanggan',
             'phone' => '081234567890',

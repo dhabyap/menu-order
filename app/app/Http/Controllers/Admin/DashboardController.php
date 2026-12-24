@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Category;
+use App\Support\CurrentStore;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Renders the admin dashboard with catalog, orders, and store summary.
@@ -20,7 +20,7 @@ class DashboardController extends Controller
         // Orders: server-side pagination + filters
         $orders = $this->getFilteredOrders($request);
 
-        $products = DB::table('products')
+        $products = CurrentStore::table('products')
             ->leftJoin('categories', 'categories.id', '=', 'products.category_id')
             ->select('products.*', 'categories.name as category')
             ->orderBy('products.sort_order')
@@ -28,7 +28,7 @@ class DashboardController extends Controller
 
         $categories = Category::ordered()->get();
 
-        $settings = DB::table('store_settings')->pluck('value', 'key');
+        $settings = CurrentStore::settings();
 
         return view('admin', [
             'products' => $products,
@@ -59,17 +59,17 @@ class DashboardController extends Controller
     private function getStats(): array
     {
         return [
-            'total_orders' => DB::table('orders')->count(),
-            'revenue' => DB::table('orders')
+            'total_orders' => CurrentStore::table('orders')->count(),
+            'revenue' => CurrentStore::table('orders')
                 ->where('status', '!=', 'cancelled')
                 ->sum('total'),
-            'pending' => DB::table('orders')
+            'pending' => CurrentStore::table('orders')
                 ->where('status', 'pending')
                 ->count(),
-            'processing' => DB::table('orders')
+            'processing' => CurrentStore::table('orders')
                 ->where('status', 'processing')
                 ->count(),
-            'completed' => DB::table('orders')
+            'completed' => CurrentStore::table('orders')
                 ->where('status', 'completed')
                 ->count(),
         ];
@@ -80,7 +80,7 @@ class DashboardController extends Controller
      */
     private function getFilteredOrders(Request $request)
     {
-        $query = DB::table('orders');
+        $query = CurrentStore::table('orders');
 
         if ($status = $request->query('status')) {
             $query->where('status', $status);

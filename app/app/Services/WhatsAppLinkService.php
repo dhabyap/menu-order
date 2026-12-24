@@ -2,9 +2,8 @@
 
 namespace App\Services;
 
+use App\Support\CurrentStore;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 /**
  * Builds the WhatsApp hand-off for a saved order.
@@ -26,7 +25,7 @@ class WhatsAppLinkService
 
         $raw = trim((string) ($settings['whatsapp'] ?? ''));
         if ($raw === '') {
-            $raw = trim((string) config('store.whatsapp', ''));
+            $raw = CurrentStore::fallbackWhatsApp();
         }
 
         $digits = preg_replace('/\D/', '', $raw) ?? '';
@@ -42,9 +41,7 @@ class WhatsAppLinkService
      */
     public function settings(): array
     {
-        return Schema::hasTable('store_settings')
-            ? DB::table('store_settings')->pluck('value', 'key')->all()
-            : [];
+        return CurrentStore::settings()->all();
     }
 
     public function storeName(?array $settings = null): string
@@ -122,7 +119,7 @@ class WhatsAppLinkService
         }
 
         if ($trackingToken !== null && $trackingToken !== '') {
-            $msg .= 'Lacak pesanan: '.url("/track/{$trackingToken}")."\n";
+            $msg .= 'Lacak pesanan: '.CurrentStore::url("/track/{$trackingToken}")."\n";
         }
 
         $msg .= 'Pesanan tersimpan dengan kode '.($order['code'] ?? '').'. Terima kasih.';

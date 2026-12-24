@@ -2,8 +2,10 @@
 
 namespace App\Http\Requests;
 
+use App\Support\StoreTheme;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Validation\Rule;
 
 class StoreSettingsRequest extends FormRequest
 {
@@ -36,6 +38,9 @@ class StoreSettingsRequest extends FormRequest
             'hero_heading' => ['required', 'string', 'max:160'],
             'hero_description' => ['required', 'string', 'max:500'],
             'marketing_badges' => ['nullable', 'string', 'max:1000'],
+            'theme' => ['nullable', Rule::in(array_keys(StoreTheme::THEMES))],
+            'brand_color' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/D'],
+            'accent_color' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/D'],
             'open_time' => ['nullable', 'date_format:H:i'],
             'close_time' => ['nullable', 'date_format:H:i'],
             'logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120', function (string $attribute, UploadedFile $value, callable $fail): void {

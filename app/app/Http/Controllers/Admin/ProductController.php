@@ -6,8 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreProductRequest;
 use App\Services\EventLogger;
 use App\Services\ProductImageService;
+use App\Support\CurrentStore;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 /**
  * Manages the product catalog from the admin dashboard.
@@ -26,6 +28,7 @@ class ProductController extends Controller
         $imagePath = $request->hasFile('image') ? $this->images->store($request->file('image')) : null;
 
         $product = DB::table('products')->insert([
+            'store_id' => CurrentStore::id(),
             'category_id' => $categoryId,
             'prototype_id' => (string) Str::uuid(),
             'name' => $data['name'],
@@ -36,7 +39,7 @@ class ProductController extends Controller
             'options' => ($data['options_json'] ?? '[]') ?: '[]',
             'available' => true,
             'is_recommended' => $request->boolean('is_recommended'),
-            'sort_order' => DB::table('products')->max('sort_order') + 1,
+            'sort_order' => CurrentStore::table('products')->max('sort_order') + 1,
             'created_at' => now(),
             'updated_at' => now(),
         ]);
@@ -57,7 +60,7 @@ class ProductController extends Controller
     public function update(StoreProductRequest $request, int $id)
     {
         $data = $request->validated();
-        $product = DB::table('products')->where('id', $id)->first();
+        $product = CurrentStore::table('products')->where('id', $id)->first();
         abort_unless($product, 404);
 
         $categoryId = $this->syncCategory($data['category']);
@@ -71,7 +74,7 @@ class ProductController extends Controller
             $imagePath = $this->images->store($request->file('image'));
         }
 
-        DB::table('products')->where('id', $id)->update([
+        CurrentStore::table('products')->where('id', $id)->update([
             'category_id' => $categoryId,
             'name' => $data['name'],
             'description' => $data['description'] ?? '',
@@ -107,12 +110,12 @@ class ProductController extends Controller
      */
     public function toggle(int $id)
     {
-        $product = DB::table('products')->where('id', $id)->first();
+        $product = CurrentStore::table('products')->where('id', $id)->first();
         abort_unless($product, 404);
 
         $nowAvailable = ! $product->available;
 
-        DB::table('products')->where('id', $id)->update([
+        CurrentStore::table('products')->where('id', $id)->update([
             'available' => $nowAvailable,
             'updated_at' => now(),
         ]);
@@ -134,10 +137,10 @@ class ProductController extends Controller
      */
     public function destroy(int $id)
     {
-        $product = DB::table('products')->where('id', $id)->first();
+        $product = CurrentStore::table('products')->where('id', $id)->first();
         abort_unless($product, 404);
 
-        DB::table('products')->where('id', $id)->delete();
+        CurrentStore::table('products')->where('id', $id)->delete();
         $this->images->delete($product->image_path);
 
         EventLogger::success('product.deleted', [
@@ -156,12 +159,12 @@ class ProductController extends Controller
     {
         $validated = $request->validate([
             'order' => 'required|array|min:1',
-            'order.*' => 'integer|exists:products,id',
+            'order.*' => ['integer', Rule::exists('products', 'id')->where('store_id', CurrentStore::id())],
         ]);
 
         DB::transaction(function () use ($validated) {
             foreach ($validated['order'] as $position => $id) {
-                DB::table('products')
+                CurrentStore::table('products')
                     ->where('id', $id)
                     ->update(['sort_order' => $position + 1]);
             }
@@ -178,11 +181,11 @@ class ProductController extends Controller
         $slug = Str::slug($name);
 
         DB::table('categories')->updateOrInsert(
-            ['slug' => $slug],
+            ['store_id' => CurrentStore::id(), 'slug' => $slug],
             ['name' => $name, 'active' => true, 'updated_at' => now(), 'created_at' => now()]
         );
 
-        return (int) DB::table('categories')->where('slug', $slug)->value('id');
+        return (int) CurrentStore::table('categories')->where('slug', $slug)->value('id');
     }
 
     /**

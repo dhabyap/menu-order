@@ -6,7 +6,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
     <title>Kode Tidak Ditemukan — {{ $settings['store_name'] ?? 'Toko' }}</title>
-    <link rel="stylesheet" href="/assets/catalog/catalog.css">
+    <link rel="stylesheet" href="/css/fonts.css">
+    <link rel="stylesheet" href="/assets/catalog/catalog.css?v={{ @filemtime(public_path('assets/catalog/catalog.css')) }}">
+    <style>:root{!! '{'.\App\Support\StoreTheme::cssVariables().'}' !!}</style>
 </head>
 <body>
     <div class="shell">
@@ -19,7 +21,7 @@
                 </div>
             </div>
             <nav class="site-nav" aria-label="Navigasi utama">
-                <a href="/">Menu</a>
+                <a href="{{ \App\Support\CurrentStore::url() }}">Menu</a>
                 <a href="#trackForm">Cek Pesanan</a>
                 <a href="#storeFooter">Kontak</a>
             </nav>
@@ -35,7 +37,7 @@
             </section>
 
             <section id="trackForm" class="track-form">
-                <form method="GET" action="/track" class="track-form-inner" id="trackLookupForm">
+                <form method="GET" action="{{ \App\Support\CurrentStore::url() }}/track" class="track-form-inner" id="trackLookupForm">
                     <input type="text" name="code" placeholder="Contoh: RT-261028-ABC12" required class="track-input" value="{{ $code ?? '' }}">
                     <button type="submit" class="hero-action-primary">Coba Lagi</button>
                 </form>
@@ -52,7 +54,7 @@
                 </span>
             </a>
             <div class="footer-links">
-                <a href="/">Menu</a>
+                <a href="{{ \App\Support\CurrentStore::url() }}">Menu</a>
                 <a href="#trackForm">Cek pesanan</a>
             </div>
             <p class="footer-copy">&copy; <span id="footerYear"></span> <span id="footerCopyrightName">{{ $settings['store_name'] ?? 'Toko' }}</span></p>
@@ -70,7 +72,7 @@
                     const input = form.querySelector('input[name="code"]');
                     const val = (input.value || '').trim();
                     if (!val) return;
-                    window.location.href = '/track/' + encodeURIComponent(val);
+                    window.location.href = @json(\App\Support\CurrentStore::url('/track/')) + encodeURIComponent(val);
                 });
             }
         })();

@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -15,7 +14,7 @@ class AdminCatalogTest extends TestCase
 
     public function test_admin_can_add_menu_and_configure_store_settings(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAs($this->admin(), 'admin');
 
         $this->post('/admin/products', [
             'name' => 'Teh Melati',
@@ -91,7 +90,7 @@ class AdminCatalogTest extends TestCase
             $this->markTestSkipped('GD extension is not installed.');
         }
         Storage::fake('public');
-        $this->actingAs(User::factory()->create());
+        $this->actingAs($this->admin(), 'admin');
         $settings = [
             'whatsapp' => '',
             'delivery_fee' => 0,
@@ -117,6 +116,7 @@ class AdminCatalogTest extends TestCase
     public function test_order_total_uses_menu_option_price_and_saved_delivery_fee(): void
     {
         $categoryId = DB::table('categories')->insertGetId([
+            'store_id' => 1,
             'name' => 'Teh',
             'slug' => 'teh',
             'sort_order' => 0,
@@ -125,6 +125,7 @@ class AdminCatalogTest extends TestCase
             'updated_at' => now(),
         ]);
         DB::table('products')->insert([
+            'store_id' => 1,
             'category_id' => $categoryId,
             'prototype_id' => 'test-tea',
             'name' => 'Teh Melati',
@@ -138,8 +139,8 @@ class AdminCatalogTest extends TestCase
             'updated_at' => now(),
         ]);
         DB::table('store_settings')->insert([
-            ['key' => 'delivery_fee', 'value' => '5000', 'created_at' => now(), 'updated_at' => now()],
-            ['key' => 'whatsapp', 'value' => '6281234567890', 'created_at' => now(), 'updated_at' => now()],
+            ['store_id' => 1, 'key' => 'delivery_fee', 'value' => '5000', 'created_at' => now(), 'updated_at' => now()],
+            ['store_id' => 1, 'key' => 'whatsapp', 'value' => '6281234567890', 'created_at' => now(), 'updated_at' => now()],
         ]);
 
         $this->postJson('/api/orders', [
@@ -163,7 +164,7 @@ class AdminCatalogTest extends TestCase
             $this->markTestSkipped('GD extension is not installed.');
         }
         Storage::fake('public');
-        $this->actingAs(User::factory()->create());
+        $this->actingAs($this->admin(), 'admin');
 
         $this->post('/admin/products', [
             'name' => 'Teh Foto',

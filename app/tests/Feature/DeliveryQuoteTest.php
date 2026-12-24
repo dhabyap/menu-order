@@ -32,7 +32,7 @@ class DeliveryQuoteTest extends TestCase
 
         foreach ($settings as $key => $value) {
             DB::table('store_settings')->updateOrInsert(
-                ['key' => $key],
+                ['store_id' => 1, 'key' => $key],
                 ['value' => $value, 'created_at' => now(), 'updated_at' => now()]
             );
         }
@@ -81,17 +81,19 @@ class DeliveryQuoteTest extends TestCase
             ], 200),
         ]);
         $categoryId = DB::table('categories')->insertGetId([
+            'store_id' => 1,
             'name' => 'Minuman', 'slug' => 'minuman-koordinat', 'sort_order' => 0, 'active' => true,
             'created_at' => now(), 'updated_at' => now(),
         ]);
         DB::table('products')->insert([
+            'store_id' => 1,
             'category_id' => $categoryId, 'prototype_id' => 'coordinate-test-product', 'name' => 'Teh',
             'description' => 'Test', 'price' => 10000, 'tone' => 'green', 'icon' => 'T',
             'labels' => '[]', 'options' => '[]', 'available' => true, 'sort_order' => 0,
             'created_at' => now(), 'updated_at' => now(),
         ]);
         DB::table('store_settings')->insert([
-            ['key' => 'whatsapp', 'value' => '6281234567890', 'created_at' => now(), 'updated_at' => now()],
+            ['store_id' => 1, 'key' => 'whatsapp', 'value' => '6281234567890', 'created_at' => now(), 'updated_at' => now()],
         ]);
 
         $address = 'Pin peta pelanggan';
@@ -144,17 +146,19 @@ class DeliveryQuoteTest extends TestCase
         $this->configureStore();
         $this->fakeSuccessfulMapServices();
         $productId = DB::table('categories')->insertGetId([
+            'store_id' => 1,
             'name' => 'Minuman', 'slug' => 'minuman', 'sort_order' => 0, 'active' => true,
             'created_at' => now(), 'updated_at' => now(),
         ]);
         DB::table('products')->insert([
+            'store_id' => 1,
             'category_id' => $productId, 'prototype_id' => 'delivery-test-product', 'name' => 'Teh',
             'description' => 'Test', 'price' => 10000, 'tone' => 'green', 'icon' => 'T',
             'labels' => '[]', 'options' => '[]', 'available' => true, 'sort_order' => 0,
             'created_at' => now(), 'updated_at' => now(),
         ]);
         DB::table('store_settings')->insert([
-            ['key' => 'whatsapp', 'value' => '6281234567890', 'created_at' => now(), 'updated_at' => now()],
+            ['store_id' => 1, 'key' => 'whatsapp', 'value' => '6281234567890', 'created_at' => now(), 'updated_at' => now()],
         ]);
         $address = 'Jalan Contoh Nomor 10, Jakarta';
         $quote = $this->postJson('/api/delivery-quote', ['address' => $address])->assertOk()->json();

@@ -1,4 +1,18 @@
 
+    // Every store lives under its own path. Browser storage is shared by the
+    // whole domain, so each store also needs its own keys: otherwise one
+    // shop's cart would show up in another.
+    const storeBase = document.documentElement.dataset.storeBase || "";
+    const storeKey = (name) => `${storeBase}:${name}`;
+    if (document.documentElement.hasAttribute("data-default-store")) {
+      // Carts and details saved before stores had their own address.
+      for (const name of ["racik_cart_v3", "racik_prof_v2"]) {
+        const old = localStorage.getItem(name);
+        if (old !== null && localStorage.getItem(storeKey(name)) === null) localStorage.setItem(storeKey(name), old);
+        localStorage.removeItem(name);
+      }
+    }
+
     // --- Data Initializer ---
     const fmt = (n) => "Rp" + Number(n || 0).toLocaleString("id-ID");
     document.getElementById("footerYear").textContent = new Date().getFullYear();
@@ -10,7 +24,7 @@
     let storeStatusLabel = "Buka setiap hari";
     let currentDeliveryQuote = null; // Store the current delivery quote for breakdown display
     let deliveryQuoteTimeout = null; // Debounce timeout for quote API calls
-    const defaultCheckoutHint = "Pesanan akan disimpan terlebih dahulu, lalu WhatsApp terbuka untuk mengirim rincian ke kedai.";
+    const defaultCheckoutHint = "Pesanan akan disimpan terlebih dahulu, lalu WhatsApp terbuka untuk mengirim rincian ke toko.";
 
     function applyStoreStatus(config) {
       storeIsOpen = config.is_open !== false;
@@ -29,7 +43,7 @@
 
     async function loadStoreConfig() {
       try {
-        const response = await fetch("/api/store-config", { headers: { Accept: "application/json" } });
+        const response = await fetch(`${storeBase}/api/store-config`, { headers: { Accept: "application/json" } });
         if (!response.ok) return null;
         const config = await response.json();
 
@@ -95,15 +109,19 @@
           brandMark.textContent = [...config.store_name][0] || "R";
         }
         document.getElementById("brandTagline").textContent = config.store_tagline || "";
-        document.getElementById("heroEyebrow").textContent = config.store_name;
-        document.getElementById("heroHeading").textContent = config.hero_heading;
-        document.getElementById("heroDescription").textContent = config.hero_description;
+        const heading = document.getElementById("heroHeading");
+        heading.textContent = config.hero_heading;
+        // Themes size the headline from its length so it fills the width.
+        heading.style.setProperty("--chars", Math.max(6, [...config.hero_heading].length));
+        heading.style.setProperty("--word", Math.max(5, ...config.hero_heading.split(/\s+/).map((w) => [...w].length)));
+        renderTicker(config);
+        document.getElementById("heroDescription").textContent = String(config.hero_description || "").trim().replace(/\s*\n\s*/g, "\n");
         document.title = `${config.store_name} — Menu & Pesanan`;
         const badges = document.getElementById("heroBadges");
         badges.replaceChildren(...(config.marketing_badges || []).map(text => {
           const item = document.createElement("span");
           item.className = "badge-item";
-          item.textContent = `✓ ${text}`;
+          item.textContent = text;
           return item;
         }));
         badges.hidden = !(config.marketing_badges || []).length;
@@ -115,13 +133,13 @@
       }
     }
     loadStoreConfig();
-    fetch("/api/products").then(r => r.ok ? r.json() : []).then(rows => { products = rows.filter((r) => !(r.available === false || r.available === 0 || r.available === "0" || r.available == null)).map(p => ({ id:p.id, name:p.name, category:p.category_name || p.category, desc:p.desc || "", price:Number(p.price), available:true, tone:p.tone || "green", icon:p.icon || "✿", imageUrl:p.image_url || "", labels:p.labels || [], groups:p.groups || [], isRecommended:Boolean(p.is_recommended), soldQuantity:Number(p.sold_quantity || 0), isBestSeller:Boolean(p.is_best_seller), bestSellerRank:p.best_seller_rank == null ? null : Number(p.best_seller_rank), viewCount:Number(p.view_count || 0), views7d:Number(p.views_7d || 0), views30d:Number(p.views_30d || 0) })); renderCategories(); renderSpecialFilters(); renderProducts(); }).catch(() => { products = []; renderCategories(); renderSpecialFilters(); renderProducts(); });
+    fetch(`${storeBase}/api/products`).then(r => r.ok ? r.json() : []).then(rows => { products = rows.filter((r) => !(r.available === false || r.available === 0 || r.available === "0" || r.available == null)).map(p => ({ id:p.id, name:p.name, category:p.category_name || p.category, desc:p.desc || "", price:Number(p.price), available:true, tone:p.tone || "green", icon:p.icon || "", imageUrl:p.image_url || "", labels:p.labels || [], groups:p.groups || [], isRecommended:Boolean(p.is_recommended), soldQuantity:Number(p.sold_quantity || 0), isBestSeller:Boolean(p.is_best_seller), bestSellerRank:p.best_seller_rank == null ? null : Number(p.best_seller_rank), viewCount:Number(p.view_count || 0), views7d:Number(p.views_7d || 0), views30d:Number(p.views_30d || 0) })); renderCategories(); renderSpecialFilters(); renderHeroPhotos(); renderCategoryTiles(); renderProducts(); }).catch(() => { products = []; renderCategories(); renderSpecialFilters(); renderHeroPhotos(); renderCategoryTiles(); renderProducts(); });
     const grid = document.getElementById("productGrid");
     if (grid && !products.length) { grid.innerHTML = Array.from({length:8}, () => `<div class="product-skeleton" aria-hidden="true"></div>`).join(""); }
     localStorage.removeItem("racik_cart_v2");
-    let cart = JSON.parse(localStorage.getItem("racik_cart_v3") || "[]");
+    let cart = JSON.parse(localStorage.getItem(storeKey("racik_cart_v3")) || "[]");
     localStorage.removeItem("racik_orders_v2");
-    let profile = JSON.parse(localStorage.getItem("racik_prof_v2") || '{"name":"","phone":"","address":"","srv":"Ambil Sendiri"}');
+    let profile = JSON.parse(localStorage.getItem(storeKey("racik_prof_v2")) || '{"name":"","phone":"","address":"","srv":"Ambil Sendiri"}');
     let activeCategory = "Semua";
     let searchQuery = "";
     let specialFilter = "all"; // "all" | "recommended" | "best_seller" | "most_viewed"
@@ -183,7 +201,6 @@
       const container = document.getElementById("specialFilters");
       if (!container) return;
       const filters = [
-        { value: "all", label: "Semua" },
         { value: "recommended", label: "Rekomendasi" },
         { value: "best_seller", label: "Terlaris" },
         ...(products.some((product) => product.views7d > 0) ? [{ value: "most_viewed", label: "Paling Dilihat" }] : []),
@@ -218,7 +235,8 @@
 
       container.querySelectorAll("[data-filter]").forEach((b) => {
         b.onclick = () => {
-          specialFilter = b.dataset.filter;
+          // Tapping the active filter again clears it.
+          specialFilter = specialFilter === b.dataset.filter ? "all" : b.dataset.filter;
           renderSpecialFilters();
           renderProducts();
         };
@@ -306,8 +324,8 @@
     });
 
     const saveAll = () => {
-      localStorage.setItem("racik_cart_v3", JSON.stringify(cart));
-      localStorage.setItem("racik_prof_v2", JSON.stringify(profile));
+      localStorage.setItem(storeKey("racik_cart_v3"), JSON.stringify(cart));
+      localStorage.setItem(storeKey("racik_prof_v2"), JSON.stringify(profile));
     };
 
     // --- Render Navigation & Menu ---
@@ -321,12 +339,65 @@
     function renderCategories() {
       const cats = ["Semua", ...new Set(products.map((p) => p.category))];
       const nav = document.getElementById("categoryNav");
-      nav.innerHTML = cats.map((c) => `<button type="button" class="cat-btn ${c === activeCategory ? "active" : ""}" data-cat="${esc(c)}" aria-pressed="${c === activeCategory}">${esc(c)}</button>`).join("");
+      nav.innerHTML = cats.map((c) => `<button type="button" class="cat-btn ${c === activeCategory ? "active" : ""}" data-cat="${esc(c)}" aria-pressed="${c === activeCategory}">${esc(capitalize(c))}</button>`).join("");
       nav.querySelectorAll("[data-cat]").forEach((b) => {
         b.onclick = () => {
           activeCategory = b.dataset.cat;
           renderCategories();
           renderProducts();
+        };
+      });
+    }
+
+    const capitalize = (s) => { const t = String(s || "Lainnya"); return t.charAt(0).toLocaleUpperCase("id-ID") + t.slice(1); };
+
+    // Recommended products first, then the best sellers.
+    function topProducts() {
+      return products
+        .filter((p) => p.isRecommended || p.isBestSeller)
+        .sort((a, b) => b.isRecommended - a.isRecommended || (a.bestSellerRank ?? Infinity) - (b.bestSellerRank ?? Infinity));
+    }
+
+    // The hero shows the store's own photos, one per category where possible.
+    function renderHeroPhotos() {
+      const box = document.getElementById("heroPhotos");
+      const pool = [...new Set([...topProducts(), ...products])].filter((p) => p.imageUrl);
+      const firstPerCategory = pool.filter((p, i) => pool.findIndex((x) => x.category === p.category) === i);
+      const picks = [...new Set([...firstPerCategory, ...pool])].slice(0, 3);
+      box.hidden = !picks.length;
+      box.dataset.count = picks.length;
+      box.closest(".hero").classList.toggle("no-photos", !picks.length);
+      box.innerHTML = picks.map((p) => `<button class="hero-photo" type="button" data-id="${esc(p.id)}" aria-label="Lihat ${esc(p.name)}, ${fmt(p.price)}">
+        <img src="${esc(p.imageUrl)}" alt=""><span><span class="hero-photo-name">${esc(p.name)}</span><b>${fmt(p.price)}</b></span></button>`).join("");
+      box.querySelectorAll("[data-id]").forEach((b) => { b.onclick = () => openCustomize(b.dataset.id); });
+    }
+
+    function renderTicker(config) {
+      const items = [config.store_tagline, ...(config.marketing_badges || [])].filter(Boolean);
+      const ticker = document.getElementById("ticker");
+      ticker.hidden = !items.length;
+      if (!items.length) return;
+      // Fill at least one screen, then double it for a seamless loop.
+      const filled = Array.from({ length: Math.ceil(10 / items.length) }, () => items).flat();
+      ticker.innerHTML = `<div class="ticker-track">${[...filled, ...filled].map((t) => `<span>${esc(t)}</span>`).join("")}</div>`;
+    }
+
+    function renderCategoryTiles() {
+      const box = document.getElementById("categoryTiles");
+      const tiles = [...new Set(products.map((p) => p.category))].map((category) => {
+        const items = products.filter((p) => p.category === category);
+        const photos = items.filter((p) => p.imageUrl);
+        // The last photo differs from the one the hero usually picks.
+        return { category, count: items.length, photo: photos[photos.length - 1]?.imageUrl };
+      }).filter((t) => t.photo).slice(0, 4);
+      box.hidden = tiles.length < 2;
+      box.innerHTML = tiles.map((t) => `<button class="cat-tile" type="button" data-cat="${esc(t.category)}"><span><img src="${esc(t.photo)}" alt="" loading="lazy"></span>${esc(capitalize(t.category))}<small>${t.count} menu</small></button>`).join("");
+      box.querySelectorAll("[data-cat]").forEach((b) => {
+        b.onclick = () => {
+          activeCategory = b.dataset.cat;
+          renderCategories();
+          renderProducts();
+          document.getElementById("productGrid").scrollIntoView({ block: "start" });
         };
       });
     }
@@ -338,7 +409,7 @@
       const query = searchQuery.trim().toLocaleLowerCase("id-ID");
       const hasRefinement = Boolean(query) || activeCategory !== "Semua" || specialFilter !== "all";
       let featured = !hasRefinement && sortMode === "featured"
-        ? products.filter((p) => p.isRecommended).slice(0, 4)
+        ? topProducts().slice(0, 4)
         : [];
       let filtered = products.filter((p) => {
         if (specialFilter === "recommended" && !p.isRecommended) return false;
@@ -349,7 +420,7 @@
         }
         if (activeCategory !== "Semua" && p.category !== activeCategory) return false;
         if (query && ![p.name, p.desc, p.category].some((value) => String(value || "").toLocaleLowerCase("id-ID").includes(query))) return false;
-        return !featured.some((item) => item.id === p.id);
+        return true;
       });
 
       // Explicit sort always wins; special filters only choose the subset.
@@ -374,58 +445,38 @@
       if (count) count.textContent = `${filtered.length} menu`;
 
       if (!filtered.length) {
-        grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:40px;background:#fff;border-radius:16px;border:1px solid var(--line)" role="status">
-      <b style="font-size:15px">${products.length ? "Menu Tidak Ditemukan" : "Menu Belum Tersedia"}</b>
-      <p style="color:var(--muted);font-size:12px;margin-top:4px">${products.length ? "Coba kata kunci lain atau reset pencarian dan kategori." : "Menu akan tampil di sini setelah pengelola menambahkannya."}</p>
-      ${products.length ? '<button class="btn-sec-action" type="button" onclick="resetCatalog()" style="margin:12px auto 0">Tampilkan Semua Menu</button>' : ""}
+        grid.innerHTML = `<div class="catalog-empty" role="status">
+      <b>${products.length ? "Menu Tidak Ditemukan" : "Menu Belum Tersedia"}</b>
+      <p>${products.length ? "Coba kata kunci lain atau reset pencarian dan kategori." : "Menu akan tampil di sini setelah pengelola menambahkannya."}</p>
+      ${products.length ? '<button class="btn-sec-action" type="button" onclick="resetCatalog()">Tampilkan Semua Menu</button>' : ""}
     </div>`;
         return;
       }
 
-      grid.innerHTML = filtered
-        .map((p) => renderProductCard(p))
-        .join("");
+      const categories = [...new Set(filtered.map((p) => p.category))];
+      const grouped = !hasRefinement && sortMode === "featured" && categories.length > 1;
+      grid.innerHTML = grouped
+        ? categories.map((c) => `<h3 class="cat-heading">${esc(capitalize(c))}</h3>` + filtered.filter((p) => p.category === c).map(renderProductCard).join("")).join("")
+        : filtered.map(renderProductCard).join("");
     }
 
     function renderProductCard(p) {
           const inCartQty = cart.filter((c) => c.id === p.id).reduce((s, x) => s + x.qty, 0);
           const badges = [];
-          if (p.isRecommended) badges.push(`<span class="product-badge product-badge--recommended">Rekomendasi</span>`);
-          if (p.isBestSeller && p.bestSellerRank != null) badges.push(`<span class="product-badge product-badge--bestseller">Terlaris #${p.bestSellerRank}</span>`);
+          if ((p.labels || [])[0]) badges.push(`<span class="product-badge">${esc(p.labels[0])}</span>`);
+          if (p.isBestSeller && p.bestSellerRank != null && p.bestSellerRank <= 3) badges.push(`<span class="product-badge product-badge--bestseller">Terlaris #${p.bestSellerRank}</span>`);
           const badgeHtml = badges.length ? `<div class="product-badges">${badges.join("")}</div>` : "";
           const isAvailable = p.available !== false;
       return `<article class="product ${isAvailable ? "" : "product-unavailable"}">
-      <div class="prod-art ${p.tone || "green"} ${p.imageUrl ? "has-photo" : ""} ${isAvailable ? "clickable" : ""}" role="button" aria-label="${esc(p.name)}" tabindex="0" onclick="openCustomize('${esc(p.id)}')" onkeydown="(event.key==='Enter'||event.key===' ')&&openCustomize('${esc(p.id)}')">
+      <div class="prod-media">
+      <div class="prod-art ${p.imageUrl ? "has-photo" : ""} ${isAvailable ? "clickable" : ""}" role="button" aria-label="${esc(p.name)}" tabindex="0" onclick="openCustomize('${esc(p.id)}')" onkeydown="(event.key==='Enter'||event.key===' ')&&openCustomize('${esc(p.id)}')">
         ${p.imageUrl ? `<img class="prod-photo" src="${esc(p.imageUrl)}" alt="${esc(p.name)}" loading="lazy">` : ""}
-        <span class="tag">${esc((p.labels || [])[0] || p.category)}</span>
+        ${p.imageUrl ? "" : `<span class="prod-initial" aria-hidden="true">${esc(p.icon || [...p.name][0])}</span>`}
         ${badgeHtml}
-        ${isAvailable ? `
-        <div class="steam-group">
-          <div class="steam"></div><div class="steam"></div><div class="steam"></div>
-        </div>
-        <div class="cup"><span>${esc(p.icon || "✿")}</span></div>
-        ` : `
-        <div class="sold-overlay"></div>
-        <span class="sold-badge" title="Stok habis">Habis</span>
-        `}
       </div>
-      <div class="prod-body">
-        <div>
-          <h3 class="prod-title">
-            <button class="prod-title-button" type="button" onclick="openCustomize('${esc(p.id)}')" aria-label="Lihat pilihan ${esc(p.name)}">${esc(p.name)}</button>
-          </h3>
-          <p class="desc">${esc(p.desc)}</p>
-          <div class="meta-labels">${esc(p.category)} · ${(p.labels || []).join(" · ")}</div>
-        </div>
-        <div class="prod-foot">
-          <div class="price-box">
-            <small>Mulai</small>
-            <span class="price">${fmt(p.price)}</span>
-          </div>
           <div class="card-actions">
             ${isAvailable
               ? `
-              <button class="btn-opt" type="button" onclick="openCustomize('${esc(p.id)}')" title="Kustomisasi" aria-label="Kustomisasi ${esc(p.name)}">⚙</button>
               ${inCartQty > 0
                 ? `
                 <div class="card-stepper">
@@ -436,7 +487,7 @@
               `
                 : `
                 <button class="btn-add" type="button" onclick="quickAddProduct('${esc(p.id)}')" aria-label="Tambah ${esc(p.name)} ke pesanan">
-                  <span>+ Pesan</span>
+                  <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M10 3v14M3 10h14" /></svg>
                 </button>
               `
               }
@@ -446,6 +497,17 @@
             `
             }
           </div>
+      </div>
+      <div class="prod-body">
+        <div>
+          <h3 class="prod-title">
+            <button class="prod-title-button" type="button" onclick="openCustomize('${esc(p.id)}')" aria-label="Lihat pilihan ${esc(p.name)}">${esc(p.name)}</button>
+          </h3>
+          <p class="desc">${esc(p.desc)}</p>
+        </div>
+        <div class="prod-foot">
+          <span class="price">${fmt(p.price)}</span>
+          ${isAvailable && (p.groups || []).some((g) => g.options.length > 1) ? `<button class="btn-opt" type="button" onclick="openCustomize('${esc(p.id)}')" aria-label="Atur pilihan ${esc(p.name)}">Atur</button>` : ""}
         </div>
       </div>
     </article>`;
@@ -486,7 +548,7 @@
       if (!address.trim()) return null;
       
       try {
-        const response = await fetch("/api/delivery-quote", {
+        const response = await fetch(`${storeBase}/api/delivery-quote`, {
           method: "POST",
           headers: { 
             "Content-Type": "application/json",
@@ -607,7 +669,7 @@
       if (count > 0 && document.getElementById("viewPublic").style.display !== "none") {
         floatBar.style.display = "flex";
         document.getElementById("floatBadge").textContent = count;
-        document.getElementById("floatSub").textContent = `${count} menu · Ketuk untuk checkout`;
+        document.getElementById("floatSub").textContent = `${count} menu`;
         document.getElementById("floatTotal").textContent = fmt(grandTotal);
       } else {
         floatBar.style.display = "none";
@@ -638,7 +700,7 @@
       if (!cart.length) {
         listEl.innerHTML = `<div style="text-align:center;padding:30px 10px;color:var(--muted)">
       <b>Keranjang Masih Kosong</b>
-      <p style="font-size:12px;margin-top:4px">Pilih teh segar favoritmu untuk mulai memesan.</p>
+      <p style="font-size:15px;margin-top:4px">Pilih menu favoritmu untuk mulai memesan.</p>
       <button class="btn-sec-action" type="button" onclick="closeCart(); document.getElementById('productGrid').scrollIntoView({behavior:'smooth',block:'start'})" style="margin:12px auto 0">Jelajahi Menu</button>
     </div>`;
       } else {
@@ -653,14 +715,14 @@
           <div class="cart-line-actions">
             <div class="cart-stepper-row">
               <button class="btn-sm-step" aria-label="Kurangi ${esc(item.name)}" onclick="changeQty(${idx}, -1)">−</button>
-              <span style="font-weight:700;font-size:12px;width:20px;text-align:center" aria-label="Jumlah ${item.qty}">${item.qty}</span>
+              <span style="font-weight:700;font-size:15px;width:24px;text-align:center" aria-label="Jumlah ${item.qty}">${item.qty}</span>
               <button class="btn-sm-step" aria-label="Tambah ${esc(item.name)}" onclick="changeQty(${idx}, 1)">+</button>
             </div>
             <button class="btn-edit-line" type="button" onclick="editCartItem(${idx})">Ubah pilihan</button>
             <button class="btn-remove" type="button" onclick="removeCartItem(${idx})">Hapus</button>
           </div>
         </div>
-        <div style="font-weight:700;font-size:13px;font-variant-numeric:tabular-nums">${fmt(item.price * item.qty)}</div>
+        <div style="font-weight:700;font-size:15px;font-variant-numeric:tabular-nums">${fmt(item.price * item.qty)}</div>
       </div>
     `,
           )
@@ -724,7 +786,7 @@
           sessionId = crypto.randomUUID();
           localStorage.setItem('catalog_session_id', sessionId);
         }
-        fetch('/api/products/view', {
+        fetch(`${storeBase}/api/products/view`, {
           method: 'POST',
           headers: { 
             'Content-Type': 'application/json', 
@@ -809,8 +871,7 @@
       if (editingItem) {
         btnConfirmText.textContent = "Simpan Perubahan";
       } else {
-        const totalText = modalTotalPrice.textContent || "Rp0";
-        btnConfirmText.textContent = `Tambah ke Keranjang — ${totalText}`;
+        btnConfirmText.textContent = "Tambah";
       }
 
       renderModalOptions();
@@ -865,16 +926,6 @@
       const total = unit * currentCustomQty;
       const totalFormatted = fmt(total);
       document.getElementById("modalTotalPrice").textContent = totalFormatted;
-
-      // Update button text with total price (for non-editing mode)
-      const btnConfirmText = document.querySelector("#btnConfirmCustom span:first-child");
-      if (btnConfirmText && !btnConfirmText.textContent.includes("Simpan Perubahan")) {
-        // Remove any existing habis badge text
-        const baseText = btnConfirmText.textContent.replace(/\s*—.*$/, "").replace(/\s*Habis.*$/, "");
-        if (currentCustomItem.available !== false) {
-          btnConfirmText.textContent = `Tambah ke Keranjang — ${totalFormatted}`;
-        }
-      }
     }
 
     document.getElementById("modalQtyMinus").onclick = () => {
@@ -1055,7 +1106,7 @@
       btnRequestOtp.disabled = true;
 
       try {
-        const response = await fetch("/api/orders/lookup/otp", {
+        const response = await fetch(`${storeBase}/api/orders/lookup/otp`, {
           method: "POST",
           headers: { "Content-Type": "application/json", "Accept": "application/json" },
           body: JSON.stringify({ phone }),
@@ -1109,7 +1160,7 @@
       btnFindHistory.disabled = true;
 
       try {
-        const response = await fetch("/api/orders/lookup", {
+        const response = await fetch(`${storeBase}/api/orders/lookup`, {
           method: "POST",
           headers: { "Content-Type": "application/json", "Accept": "application/json" },
           body: JSON.stringify({ phone, otp_code: otpCode }),
@@ -1175,7 +1226,7 @@
             </div>
             <div class="history-total">Total: ${fmt(order.total)}</div>
             <p class="history-hint">Rincian menu dan pelacakan tersedia di tautan yang dikirim melalui WhatsApp.</p>
-            <a class="history-detail-toggle" href="/track">Lacak pakai tautan WhatsApp</a>
+            <a class="history-detail-toggle" href="${storeBase}/track">Lacak pakai tautan WhatsApp</a>
           </div>
         </div>
       `;
@@ -1280,7 +1331,7 @@
 
     // --- Checkout to WhatsApp ---
     function createCheckoutToken(signature) {
-      const storageKey = "racik_checkout_token";
+      const storageKey = storeKey("racik_checkout_token");
       try {
         const stored = JSON.parse(localStorage.getItem(storageKey) || "null");
         if (stored && stored.signature === signature && stored.token) return stored.token;
@@ -1292,7 +1343,7 @@
     }
 
     function clearCheckoutToken() {
-      try { localStorage.removeItem("racik_checkout_token"); } catch {}
+      try { localStorage.removeItem(storeKey("racik_checkout_token")); } catch {}
     }
 
     document.getElementById("btnCheckoutWA").onclick = async () => {
@@ -1373,7 +1424,7 @@
 
       let savedOrder;
       try {
-        const response = await fetch("/api/orders", {
+        const response = await fetch(`${storeBase}/api/orders`, {
           method: "POST",
           headers: { "Content-Type": "application/json", "Accept": "application/json" },
           body: JSON.stringify({
@@ -1413,8 +1464,8 @@
 
       const trackingToken = savedOrder.tracking_token;
       const trackingUrl = trackingToken
-        ? `/track/${encodeURIComponent(trackingToken)}`
-        : "/track";
+        ? `${storeBase}/track/${encodeURIComponent(trackingToken)}`
+        : `${storeBase}/track`;
 
       // The order is already saved, so the hand-off can never lose it:
       // WhatsApp opens in a new tab, this tab becomes the order detail page.
@@ -1426,7 +1477,7 @@
           // Popup blocked: fall back to the confirmation page, which carries
           // the same WhatsApp link as a plain anchor.
           window.location.href = trackingToken
-            ? `/checkout/success/${encodeURIComponent(trackingToken)}`
+            ? `${storeBase}/checkout/success/${encodeURIComponent(trackingToken)}`
             : trackingUrl;
           return;
         }
@@ -1515,7 +1566,7 @@
     // Toast notification helper
     function toast(msg) {
       const root = document.getElementById("toastRoot");
-      root.innerHTML = `<div class="toast"><span>✿ ${esc(msg)}</span></div>`;
+      root.innerHTML = `<div class="toast"><span>${esc(msg)}</span></div>`;
       setTimeout(() => {
         if (root.firstChild) root.firstChild.remove();
       }, 3000);

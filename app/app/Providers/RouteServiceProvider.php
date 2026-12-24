@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Models\Store;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Foundation\Support\Providers\RouteServiceProvider as ServiceProvider;
 use Illuminate\Http\Request;
@@ -29,7 +30,13 @@ class RouteServiceProvider extends ServiceProvider
         });
 
         $this->routes(function () {
-            Route::middleware('api')
+            Route::middleware(['api', 'store'])
+                ->prefix('{store}/api')
+                ->where(['store' => Store::SLUG_PATTERN])
+                ->group(base_path('routes/api.php'));
+
+            // Without a store in the address: the default store.
+            Route::middleware(['api', 'store'])
                 ->prefix('api')
                 ->group(base_path('routes/api.php'));
 

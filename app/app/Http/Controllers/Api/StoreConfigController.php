@@ -4,9 +4,9 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Services\EventLogger;
+use App\Support\CurrentStore;
 use App\Support\StoreBrand;
 use App\Support\StoreHours;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Controller for managing store configuration.
@@ -23,10 +23,10 @@ class StoreConfigController extends Controller
      */
     public function index()
     {
-        $settings = DB::table('store_settings')->pluck('value', 'key');
+        $settings = CurrentStore::settings();
         $whatsapp = trim((string) ($settings['whatsapp'] ?? ''));
         if ($whatsapp === '') {
-            $whatsapp = trim((string) config('store.whatsapp', ''));
+            $whatsapp = CurrentStore::fallbackWhatsApp();
         }
 
         // A checkout without a configured WhatsApp number is the single most
@@ -55,8 +55,8 @@ class StoreConfigController extends Controller
             'store_name' => $settings['store_name'] ?? 'Toko',
             'store_tagline' => $settings['store_tagline'] ?? '',
             'logo_url' => app(StoreBrand::class)->current()['logoUrl'],
-            'hero_heading' => $settings['hero_heading'] ?? 'Pilih minuman favoritmu.',
-            'hero_description' => $settings['hero_description'] ?? 'Telusuri menu yang tersedia dan sesuaikan racikan sebelum memesan.',
+            'hero_heading' => $settings['hero_heading'] ?? 'Pilih favoritmu.',
+            'hero_description' => $settings['hero_description'] ?? 'Telusuri menu yang tersedia dan sesuaikan pilihan sebelum memesan.',
             'marketing_badges' => array_values(array_filter(array_map('trim', preg_split('/[\r\n]+/', $settings['marketing_badges'] ?? '')))),
             'store_address' => $settings['store_address'] ?? '',
             'store_maps_url' => $settings['store_maps_url'] ?? '',

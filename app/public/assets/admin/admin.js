@@ -27,7 +27,7 @@
   function reportAdminError(message, details = {}) {
     if (lastRequestId) details.request_id = lastRequestId;
     details.url = location.href;
-    fetch("/api/client-logs", {
+    fetch(`${document.body.dataset.storeBase || ""}/api/client-logs`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify({

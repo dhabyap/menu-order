@@ -3,9 +3,9 @@
 namespace App\Services;
 
 use App\Services\EventLogger;
+use App\Support\CurrentStore;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -32,7 +32,7 @@ class DeliveryQuoteService
      */
     public function quote(string $address, bool $fallback = false): array
     {
-        $settings = DB::table('store_settings')->pluck('value', 'key')->all();
+        $settings = CurrentStore::settings()->all();
         $originLat = $this->coordinate($settings['store_latitude'] ?? null, -90, 90);
         $originLon = $this->coordinate($settings['store_longitude'] ?? null, -180, 180);
         if ($originLat === null || $originLon === null) {
@@ -127,7 +127,7 @@ class DeliveryQuoteService
      */
     public function quoteForCoordinates(string $address, float $destinationLat, float $destinationLon): array
     {
-        $settings = DB::table('store_settings')->pluck('value', 'key')->all();
+        $settings = CurrentStore::settings()->all();
         $originLat = $this->coordinate($settings['store_latitude'] ?? null, -90, 90);
         $originLon = $this->coordinate($settings['store_longitude'] ?? null, -180, 180);
         if ($originLat === null || $originLon === null) {
@@ -199,6 +199,7 @@ class DeliveryQuoteService
 
         $payload = [
             'id' => (string) Str::uuid(),
+            'store_id' => CurrentStore::id(),
             'address_hash' => hash('sha256', $normalizedAddress),
             'distance_meters' => $distanceMeters,
             'fee' => $fee,
@@ -253,6 +254,7 @@ class DeliveryQuoteService
 
         $payload = [
             'id' => (string) Str::uuid(),
+            'store_id' => CurrentStore::id(),
             'address_hash' => hash('sha256', $normalizedAddress),
             'distance_meters' => null,
             'fee' => $baseFee,
@@ -304,6 +306,7 @@ class DeliveryQuoteService
 
         $normalizedAddress = Str::of($address)->squish()->lower()->toString();
         if (! is_array($payload)
+            || ($payload['store_id'] ?? null) !== CurrentStore::id()
             || ($payload['expires_at'] ?? 0) < now()->timestamp
             || ! hash_equals((string) ($payload['address_hash'] ?? ''), hash('sha256', $normalizedAddress))) {
             throw new RuntimeException('Estimasi ongkir kedaluwarsa atau alamat berubah. Hitung ulang ongkir.');
@@ -324,7 +327,7 @@ class DeliveryQuoteService
      */
     private function recalculateFee(array $payload): int
     {
-        $settings = DB::table('store_settings')->pluck('value', 'key')->all();
+        $settings = CurrentStore::settings()->all();
         $baseFee = max(0, (int) ($settings['delivery_fee'] ?? config('store.delivery_fee', 0)));
 
         if (($payload['quote_source'] ?? '') === 'base_fee') {
@@ -351,7 +354,7 @@ class DeliveryQuoteService
 
     private function quoteTtlMinutes(): int
     {
-        $ttl = (int) DB::table('store_settings')->where('key', 'delivery_quote_ttl_minutes')->value('value');
+        $ttl = (int) CurrentStore::setting('delivery_quote_ttl_minutes');
 
         return $ttl > 0 ? $ttl : 15;
     }

@@ -18,6 +18,7 @@ class PublicOrderTrackingTest extends TestCase
         $trackingTokenHash = hash('sha256', $trackingTokenPlain);
 
         DB::table('orders')->insert(array_merge([
+            'store_id' => 1,
             'code' => 'RT-261028-ABC12',
             'customer_name' => 'Budi',
             'phone' => '081234567890',
@@ -51,7 +52,7 @@ class PublicOrderTrackingTest extends TestCase
             'note' => 'Tolong dibungkus rapi',
         ]);
 
-        $this->get('/track/'.$token)
+        $this->get('/toko/track/'.$token)
             ->assertOk()
             // PII should NOT be displayed
             ->assertDontSee('Jl. Karang Layung Dalam No. 11')
@@ -70,7 +71,7 @@ class PublicOrderTrackingTest extends TestCase
 
     public function test_tracking_form_is_available_without_a_token(): void
     {
-        $this->get('/track')
+        $this->get('/toko/track')
             ->assertOk()
             ->assertSee('Lacak Pesanan')
             ->assertSee('Kode pesanan ada di pesan WhatsApp');
@@ -80,7 +81,7 @@ class PublicOrderTrackingTest extends TestCase
     {
         $token = $this->seedOrder();
 
-        $response = $this->get('/track/'.$token);
+        $response = $this->get('/toko/track/'.$token);
 
         $response->assertOk()
             ->assertSee('RT-261028-ABC12')
@@ -100,7 +101,7 @@ class PublicOrderTrackingTest extends TestCase
     {
         $this->seedOrder();
 
-        $this->get('/track/'.Str::random(64))
+        $this->get('/toko/track/'.Str::random(64))
             ->assertOk()
             ->assertSee('Kode Tidak Ditemukan');
     }
@@ -109,7 +110,7 @@ class PublicOrderTrackingTest extends TestCase
     {
         $token = $this->seedOrder();
 
-        $this->get('/track/'.$token)
+        $this->get('/toko/track/'.$token)
             ->assertOk()
             ->assertSee('RT-261028-ABC12');
     }

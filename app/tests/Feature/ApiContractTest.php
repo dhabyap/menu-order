@@ -17,6 +17,7 @@ class ApiContractTest extends TestCase
     private function seedProduct(array $overrides = []): int
     {
         $categoryId = DB::table('categories')->insertGetId([
+            'store_id' => 1,
             'name' => 'Teh',
             'slug' => 'teh',
             'sort_order' => 0,
@@ -26,8 +27,9 @@ class ApiContractTest extends TestCase
         ]);
 
         return DB::table('products')->insertGetId(array_merge([
+            'store_id' => 1,
             'category_id' => $categoryId,
-            'prototype_id' => 'proto-'.$categoryId,
+            'prototype_id' => 'proto-'.(DB::table('products')->count() + 1),
             'name' => 'Teh Melati',
             'description' => 'Teh segar.',
             'price' => 12000,
@@ -48,7 +50,7 @@ class ApiContractTest extends TestCase
                 'delivery_fee' => 0,
                 'store_name' => 'Toko',
                 'store_tagline' => '',
-                'hero_heading' => 'Pilih minuman favoritmu.',
+                'hero_heading' => 'Pilih favoritmu.',
                 'marketing_badges' => [],
                 'open_time' => '08:00',
                 'close_time' => '21:00',
@@ -58,10 +60,10 @@ class ApiContractTest extends TestCase
     public function test_store_config_reads_settings_and_splits_badges(): void
     {
         DB::table('store_settings')->insert([
-            ['key' => 'delivery_fee', 'value' => '5000', 'created_at' => now(), 'updated_at' => now()],
-            ['key' => 'whatsapp', 'value' => '6281234567890', 'created_at' => now(), 'updated_at' => now()],
-            ['key' => 'store_name', 'value' => 'Kedai Teh', 'created_at' => now(), 'updated_at' => now()],
-            ['key' => 'marketing_badges', 'value' => "Buka setiap hari\n  Antar area pusat  \n", 'created_at' => now(), 'updated_at' => now()],
+            ['store_id' => 1, 'key' => 'delivery_fee', 'value' => '5000', 'created_at' => now(), 'updated_at' => now()],
+            ['store_id' => 1, 'key' => 'whatsapp', 'value' => '6281234567890', 'created_at' => now(), 'updated_at' => now()],
+            ['store_id' => 1, 'key' => 'store_name', 'value' => 'Kedai Teh', 'created_at' => now(), 'updated_at' => now()],
+            ['store_id' => 1, 'key' => 'marketing_badges', 'value' => "Buka setiap hari\n  Antar area pusat  \n", 'created_at' => now(), 'updated_at' => now()],
         ]);
 
         $this->getJson('/api/store-config')
@@ -77,10 +79,10 @@ class ApiContractTest extends TestCase
     public function test_store_config_exposes_store_address_map_link_and_coordinates(): void
     {
         DB::table('store_settings')->insert([
-            ['key' => 'store_address', 'value' => 'Jl. Melati No. 10, Bandung', 'created_at' => now(), 'updated_at' => now()],
-            ['key' => 'store_maps_url', 'value' => 'https://maps.google.com/?q=shop', 'created_at' => now(), 'updated_at' => now()],
-            ['key' => 'store_latitude', 'value' => '-6.9175', 'created_at' => now(), 'updated_at' => now()],
-            ['key' => 'store_longitude', 'value' => '107.6191', 'created_at' => now(), 'updated_at' => now()],
+            ['store_id' => 1, 'key' => 'store_address', 'value' => 'Jl. Melati No. 10, Bandung', 'created_at' => now(), 'updated_at' => now()],
+            ['store_id' => 1, 'key' => 'store_maps_url', 'value' => 'https://maps.google.com/?q=shop', 'created_at' => now(), 'updated_at' => now()],
+            ['store_id' => 1, 'key' => 'store_latitude', 'value' => '-6.9175', 'created_at' => now(), 'updated_at' => now()],
+            ['store_id' => 1, 'key' => 'store_longitude', 'value' => '107.6191', 'created_at' => now(), 'updated_at' => now()],
         ]);
 
         $this->getJson('/api/store-config')
@@ -96,7 +98,7 @@ class ApiContractTest extends TestCase
     public function test_store_config_falls_back_to_environment_whatsapp_when_saved_number_is_blank(): void
     {
         config()->set('store.whatsapp', '6281234567890');
-        DB::table('store_settings')->insert([
+        DB::table('store_settings')->insert(['store_id' => 1,
             'key' => 'whatsapp',
             'value' => '',
             'created_at' => now(),
@@ -182,10 +184,10 @@ class ApiContractTest extends TestCase
 
     public function test_products_endpoint_exposes_period_view_counts(): void
     {
-        $this->seedProduct();
+        $productId = $this->seedProduct();
 
         \App\Models\ProductView::create([
-            'product_id' => 1,
+            'product_id' => $productId,
             'session_id' => 'session-a',
             'view_date' => now()->toDateString(),
             'count' => 1,
@@ -233,8 +235,8 @@ class ApiContractTest extends TestCase
     {
         $this->seedProduct();
         DB::table('store_settings')->insert([
-            ['key' => 'delivery_fee', 'value' => '5000', 'created_at' => now(), 'updated_at' => now()],
-            ['key' => 'whatsapp', 'value' => '6281234567890', 'created_at' => now(), 'updated_at' => now()],
+            ['store_id' => 1, 'key' => 'delivery_fee', 'value' => '5000', 'created_at' => now(), 'updated_at' => now()],
+            ['store_id' => 1, 'key' => 'whatsapp', 'value' => '6281234567890', 'created_at' => now(), 'updated_at' => now()],
         ]);
 
         $this->postJson('/api/orders', [
@@ -268,8 +270,8 @@ class ApiContractTest extends TestCase
     {
         $this->seedProduct();
         DB::table('store_settings')->insert([
-            ['key' => 'delivery_fee', 'value' => '5000', 'created_at' => now(), 'updated_at' => now()],
-            ['key' => 'whatsapp', 'value' => '6281234567890', 'created_at' => now(), 'updated_at' => now()],
+            ['store_id' => 1, 'key' => 'delivery_fee', 'value' => '5000', 'created_at' => now(), 'updated_at' => now()],
+            ['store_id' => 1, 'key' => 'whatsapp', 'value' => '6281234567890', 'created_at' => now(), 'updated_at' => now()],
         ]);
 
         $this->postJson('/api/orders', [
@@ -312,7 +314,7 @@ class ApiContractTest extends TestCase
     {
         config()->set('store.whatsapp', '6281234567890');
         $this->seedProduct();
-        DB::table('store_settings')->insert([
+        DB::table('store_settings')->insert(['store_id' => 1,
             'key' => 'whatsapp',
             'value' => '',
             'created_at' => now(),
@@ -367,7 +369,7 @@ class ApiContractTest extends TestCase
             'service' => 'Ambil Sendiri',
             'items' => [['product_id' => 'proto-1', 'quantity' => 1, 'options' => []]],
         ])->assertStatus(422)
-            ->assertJson(['message' => 'Pilih satu opsi untuk setiap kelompok racikan.']);
+            ->assertJson(['message' => 'Pilih satu opsi untuk setiap kelompok pilihan.']);
     }
 
     public function test_order_rejects_unknown_option_label(): void
@@ -397,10 +399,10 @@ class ApiContractTest extends TestCase
     {
         $this->seedProduct();
         DB::table('store_settings')->insert([
-            ['key' => 'delivery_fee', 'value' => '5000', 'created_at' => now(), 'updated_at' => now()],
-            ['key' => 'whatsapp', 'value' => '6281234567890', 'created_at' => now(), 'updated_at' => now()],
-            ['key' => 'open_time', 'value' => '08:00', 'created_at' => now(), 'updated_at' => now()],
-            ['key' => 'close_time', 'value' => '21:00', 'created_at' => now(), 'updated_at' => now()],
+            ['store_id' => 1, 'key' => 'delivery_fee', 'value' => '5000', 'created_at' => now(), 'updated_at' => now()],
+            ['store_id' => 1, 'key' => 'whatsapp', 'value' => '6281234567890', 'created_at' => now(), 'updated_at' => now()],
+            ['store_id' => 1, 'key' => 'open_time', 'value' => '08:00', 'created_at' => now(), 'updated_at' => now()],
+            ['store_id' => 1, 'key' => 'close_time', 'value' => '21:00', 'created_at' => now(), 'updated_at' => now()],
         ]);
 
         // Simulate now() = 23:00 (after close_time)
@@ -421,10 +423,10 @@ class ApiContractTest extends TestCase
     {
         $this->seedProduct();
         DB::table('store_settings')->insert([
-            ['key' => 'delivery_fee', 'value' => '5000', 'created_at' => now(), 'updated_at' => now()],
-            ['key' => 'whatsapp', 'value' => '6281234567890', 'created_at' => now(), 'updated_at' => now()],
-            ['key' => 'open_time', 'value' => '08:00', 'created_at' => now(), 'updated_at' => now()],
-            ['key' => 'close_time', 'value' => '21:00', 'created_at' => now(), 'updated_at' => now()],
+            ['store_id' => 1, 'key' => 'delivery_fee', 'value' => '5000', 'created_at' => now(), 'updated_at' => now()],
+            ['store_id' => 1, 'key' => 'whatsapp', 'value' => '6281234567890', 'created_at' => now(), 'updated_at' => now()],
+            ['store_id' => 1, 'key' => 'open_time', 'value' => '08:00', 'created_at' => now(), 'updated_at' => now()],
+            ['store_id' => 1, 'key' => 'close_time', 'value' => '21:00', 'created_at' => now(), 'updated_at' => now()],
         ]);
 
         // 06:00 UTC is 13:00 in Jakarta; the shop must be open.
@@ -444,10 +446,10 @@ class ApiContractTest extends TestCase
     {
         $this->seedProduct();
         DB::table('store_settings')->insert([
-            ['key' => 'delivery_fee', 'value' => '5000', 'created_at' => now(), 'updated_at' => now()],
-            ['key' => 'whatsapp', 'value' => '6281234567890', 'created_at' => now(), 'updated_at' => now()],
-            ['key' => 'open_time', 'value' => '08:00', 'created_at' => now(), 'updated_at' => now()],
-            ['key' => 'close_time', 'value' => '21:00', 'created_at' => now(), 'updated_at' => now()],
+            ['store_id' => 1, 'key' => 'delivery_fee', 'value' => '5000', 'created_at' => now(), 'updated_at' => now()],
+            ['store_id' => 1, 'key' => 'whatsapp', 'value' => '6281234567890', 'created_at' => now(), 'updated_at' => now()],
+            ['store_id' => 1, 'key' => 'open_time', 'value' => '08:00', 'created_at' => now(), 'updated_at' => now()],
+            ['store_id' => 1, 'key' => 'close_time', 'value' => '21:00', 'created_at' => now(), 'updated_at' => now()],
         ]);
 
         // Simulate now() = 10:00 (within hours)
@@ -467,8 +469,8 @@ class ApiContractTest extends TestCase
     {
         $this->seedProduct();
         DB::table('store_settings')->insert([
-            ['key' => 'delivery_fee', 'value' => '5000', 'created_at' => now(), 'updated_at' => now()],
-            ['key' => 'whatsapp', 'value' => '6281234567890', 'created_at' => now(), 'updated_at' => now()],
+            ['store_id' => 1, 'key' => 'delivery_fee', 'value' => '5000', 'created_at' => now(), 'updated_at' => now()],
+            ['store_id' => 1, 'key' => 'whatsapp', 'value' => '6281234567890', 'created_at' => now(), 'updated_at' => now()],
         ]);
 
         $this->postJson('/api/orders', [
@@ -482,8 +484,8 @@ class ApiContractTest extends TestCase
     public function test_store_config_reports_open_and_closed_state(): void
     {
         DB::table('store_settings')->insert([
-            ['key' => 'open_time', 'value' => '08:00', 'created_at' => now(), 'updated_at' => now()],
-            ['key' => 'close_time', 'value' => '21:00', 'created_at' => now(), 'updated_at' => now()],
+            ['store_id' => 1, 'key' => 'open_time', 'value' => '08:00', 'created_at' => now(), 'updated_at' => now()],
+            ['store_id' => 1, 'key' => 'close_time', 'value' => '21:00', 'created_at' => now(), 'updated_at' => now()],
         ]);
 
         $this->travelTo(\Carbon\Carbon::create(2026, 1, 1, 10, 0, 0, 'Asia/Jakarta'));
@@ -514,9 +516,9 @@ class ApiContractTest extends TestCase
     {
         $this->seedProduct();
         DB::table('store_settings')->insert([
-            ['key' => 'whatsapp', 'value' => '6281234567890', 'created_at' => now(), 'updated_at' => now()],
-            ['key' => 'open_time', 'value' => '00:00', 'created_at' => now(), 'updated_at' => now()],
-            ['key' => 'close_time', 'value' => '23:59', 'created_at' => now(), 'updated_at' => now()],
+            ['store_id' => 1, 'key' => 'whatsapp', 'value' => '6281234567890', 'created_at' => now(), 'updated_at' => now()],
+            ['store_id' => 1, 'key' => 'open_time', 'value' => '00:00', 'created_at' => now(), 'updated_at' => now()],
+            ['store_id' => 1, 'key' => 'close_time', 'value' => '23:59', 'created_at' => now(), 'updated_at' => now()],
         ]);
 
         $payload = [
@@ -543,9 +545,9 @@ class ApiContractTest extends TestCase
     {
         $this->seedProduct();
         DB::table('store_settings')->insert([
-            ['key' => 'whatsapp', 'value' => '6281234567890', 'created_at' => now(), 'updated_at' => now()],
-            ['key' => 'open_time', 'value' => '00:00', 'created_at' => now(), 'updated_at' => now()],
-            ['key' => 'close_time', 'value' => '23:59', 'created_at' => now(), 'updated_at' => now()],
+            ['store_id' => 1, 'key' => 'whatsapp', 'value' => '6281234567890', 'created_at' => now(), 'updated_at' => now()],
+            ['store_id' => 1, 'key' => 'open_time', 'value' => '00:00', 'created_at' => now(), 'updated_at' => now()],
+            ['store_id' => 1, 'key' => 'close_time', 'value' => '23:59', 'created_at' => now(), 'updated_at' => now()],
         ]);
 
         $this->postJson('/api/orders', [
@@ -569,10 +571,10 @@ class ApiContractTest extends TestCase
     {
         $this->seedProduct();
         DB::table('store_settings')->insert([
-            ['key' => 'delivery_fee', 'value' => '5000', 'created_at' => now(), 'updated_at' => now()],
-            ['key' => 'whatsapp', 'value' => '6281234567890', 'created_at' => now(), 'updated_at' => now()],
-            ['key' => 'open_time', 'value' => '00:00', 'created_at' => now(), 'updated_at' => now()],
-            ['key' => 'close_time', 'value' => '23:59', 'created_at' => now(), 'updated_at' => now()],
+            ['store_id' => 1, 'key' => 'delivery_fee', 'value' => '5000', 'created_at' => now(), 'updated_at' => now()],
+            ['store_id' => 1, 'key' => 'whatsapp', 'value' => '6281234567890', 'created_at' => now(), 'updated_at' => now()],
+            ['store_id' => 1, 'key' => 'open_time', 'value' => '00:00', 'created_at' => now(), 'updated_at' => now()],
+            ['store_id' => 1, 'key' => 'close_time', 'value' => '23:59', 'created_at' => now(), 'updated_at' => now()],
         ]);
 
         $payload = [

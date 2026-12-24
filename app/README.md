@@ -23,8 +23,21 @@ ADMIN_EMAIL=admin@example.com
 ADMIN_PASSWORD=change-me-to-a-strong-password
 ```
 
-`ADMIN_PASSWORD` accepts plain text or a bcrypt/argon hash. The matching `users` row is created automatically on the first successful login and only acts as a session anchor.
+`ADMIN_PASSWORD` accepts plain text or a bcrypt/argon hash. The matching `admins` row is created automatically on the first successful login and belongs to the default store. This account is also the platform operator: only it can see database backups, which contain every store.
 
 Open http://127.0.0.1:8000/admin/login. The dashboard and all management actions require authentication. Do not use demo credentials or commit passwords.
 
 The dashboard lets the administrator change the WhatsApp number and delivery fee, and create, edit, remove, or mark menu items unavailable. Menu options and their additional prices are entered as JSON; the server validates option selections and calculates the order total using database prices. Add actual shop details before accepting live orders.
+
+## Stores
+
+Every store lives at `/{slug}` with its own catalogue, orders, settings, theme and admins. There is no public sign-up; create a store and its admin from the server:
+
+```bash
+php artisan store:create kopi-senja "Kopi Senja" pemilik@example.com --whatsapp=6281234567890
+php artisan store:reset-password pemilik@example.com
+```
+
+Both commands print a random password once. All admins sign in at `/admin/login` and land in their own store. Addresses without a slug (`/`, `/track/...`, `/api/...`) lead to the default store: the first one, or `STORE_DEFAULT_SLUG`.
+
+The migration `2026_12_23_000001_add_stores` assigns existing data to the first store, named after the saved store name. Back up the database before running it.

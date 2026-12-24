@@ -17,6 +17,7 @@ class CheckoutSuccessTest extends TestCase
         $token = Str::random(64);
 
         DB::table('orders')->insert(array_merge([
+            'store_id' => 1,
             'code' => 'RT-261209-ABC12',
             'customer_name' => 'Budi',
             'phone' => '081234567890',
@@ -46,7 +47,7 @@ class CheckoutSuccessTest extends TestCase
             'store_name' => 'Chagow',
             'whatsapp' => '6289674952567',
         ], $overrides) as $key => $value) {
-            DB::table('store_settings')->updateOrInsert(['key' => $key], ['value' => $value]);
+            DB::table('store_settings')->updateOrInsert(['store_id' => 1, 'key' => $key], ['value' => $value]);
         }
     }
 
@@ -55,7 +56,7 @@ class CheckoutSuccessTest extends TestCase
         $this->seedSettings();
         $token = $this->seedOrder();
 
-        $response = $this->get('/checkout/success/'.$token);
+        $response = $this->get('/toko/checkout/success/'.$token);
 
         $response->assertOk()
             ->assertSee('RT-261209-ABC12')
@@ -69,14 +70,14 @@ class CheckoutSuccessTest extends TestCase
         $this->seedSettings();
         $this->seedOrder();
 
-        $this->get('/checkout/success/RT-261209-ABC12')->assertNotFound();
+        $this->get('/toko/checkout/success/RT-261209-ABC12')->assertNotFound();
     }
 
     public function test_unknown_token_returns_not_found(): void
     {
         $this->seedSettings();
 
-        $this->get('/checkout/success/'.Str::random(64))->assertNotFound();
+        $this->get('/toko/checkout/success/'.Str::random(64))->assertNotFound();
     }
 
     public function test_local_whatsapp_number_is_normalized_to_international(): void
@@ -84,7 +85,7 @@ class CheckoutSuccessTest extends TestCase
         $this->seedSettings(['whatsapp' => '0812-3456-7890']);
         $token = $this->seedOrder();
 
-        $this->get('/checkout/success/'.$token)
+        $this->get('/toko/checkout/success/'.$token)
             ->assertOk()
             ->assertSee('wa.me/6281234567890');
     }
@@ -94,7 +95,7 @@ class CheckoutSuccessTest extends TestCase
         $this->seedSettings(['whatsapp' => '']);
         $token = $this->seedOrder();
 
-        $this->get('/checkout/success/'.$token)
+        $this->get('/toko/checkout/success/'.$token)
             ->assertOk()
             ->assertSee('RT-261209-ABC12')
             ->assertDontSee('wa.me/');

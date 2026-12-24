@@ -2,14 +2,13 @@
 
 namespace App\Support;
 
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class StoreBrand
 {
     public function current(): array
     {
-        $settings = DB::table('store_settings')->pluck('value', 'key');
+        $settings = CurrentStore::check() ? CurrentStore::settings() : [];
         $path = $settings['logo_path'] ?? null;
 
         return [

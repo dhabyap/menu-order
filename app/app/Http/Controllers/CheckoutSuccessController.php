@@ -4,8 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Services\EventLogger;
 use App\Services\WhatsAppLinkService;
+use App\Support\CurrentStore;
 use App\Support\OrderStatus;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Displays the order confirmation page after a successful checkout.
@@ -23,7 +23,7 @@ class CheckoutSuccessController extends Controller
 
     public function __invoke(string $token)
     {
-        $order = DB::table('orders')
+        $order = CurrentStore::table('orders')
             ->where('tracking_token_hash', hash('sha256', $token))
             ->first();
 
@@ -62,7 +62,7 @@ class CheckoutSuccessController extends Controller
             'waUrl' => $waUrl,
             'storeName' => $storeName,
             'whatsappNumber' => $whatsapp,
-            'trackingUrl' => url("/track/{$token}"),
+            'trackingUrl' => CurrentStore::url("/track/{$token}"),
         ]);
     }
 }

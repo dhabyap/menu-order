@@ -10,7 +10,7 @@
     <noscript><link rel="stylesheet" href="/css/fonts.css"></noscript>
     <link rel="stylesheet" href="{{ asset('assets/admin/admin.css') }}?v=2">
 </head>
-<body>
+<body data-store-base="/{{ \App\Support\CurrentStore::get()->slug }}">
 <div class="shell">
     @include('admin.partials.header')
 
@@ -57,7 +57,7 @@
             <div class="panel-heading" style="margin-top: 24px;">
                 <div>
                     <h2>Log Sistem</h2>
-                    <p>Peristiwa terstruktur dari seluruh aplikasi — checkout, login, backup, error browser.</p>
+                    <p>Catatan kejadian di toko ini: checkout, perubahan data, dan error browser.</p>
                 </div>
                 <div class="tab-actions" id="system-log-filters">
                     <button class="button button-soft button-small" data-level="all" type="button">Semua</button>
@@ -79,8 +79,8 @@
         <section class="panel tab-panel menu-workspace" data-tab="menu" aria-labelledby="tab-menu-title">
             <div class="menu-heading">
                 <div>
-                    <p class="menu-kicker">Katalog kedai</p>
-                    <h2 id="tab-menu-title">Menu kedai</h2>
+                    <p class="menu-kicker">Katalog toko</p>
+                    <h2 id="tab-menu-title">Menu toko</h2>
                     <p>Kelola harga, ketersediaan, dan pilihan pelanggan.</p>
                 </div>
                 <button class="button button-primary" type="button" id="open-add-menu"><span aria-hidden="true">＋</span> Tambah menu</button>
@@ -175,8 +175,10 @@
                     <p>Informasi ini digunakan pada halaman katalog dan saat pelanggan membuat pesanan.</p>
                 </div>
                 <div class="orders-heading-actions">
+                    @if(auth('admin')->user()->isPlatformAdmin())
                     <button class="button button-soft button-small" type="button" id="backup-now">Backup Sekarang</button>
                     <button class="button button-soft button-small" type="button" id="backup-refresh">⟳ Muat ulang</button>
+                    @endif
                 </div>
             </div>
             <div class="settings-panel">
@@ -187,6 +189,6 @@
 </div>
 @include('admin.partials.order-detail-dialog')
 @include('admin.partials.add-menu-dialog')
-<script src="{{ asset('assets/admin/admin.js') }}?v=2"></script>
+<script src="{{ asset('assets/admin/admin.js') }}?v=3"></script>
 </body>
 </html>

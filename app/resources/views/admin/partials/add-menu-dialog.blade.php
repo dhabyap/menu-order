@@ -1,7 +1,7 @@
 <dialog class="add-menu-dialog" id="add-menu-dialog" aria-labelledby="add-menu-title">
     <div class="dialog-layout">
         <div class="dialog-header">
-            <div><div class="dialog-kicker">Katalog kedai</div><h2 id="add-menu-title">Tambah Menu Baru</h2><p>Isi detail menu dan atur opsi racikan jika tersedia.</p></div>
+            <div><div class="dialog-kicker">Katalog toko</div><h2 id="add-menu-title">Tambah Menu Baru</h2><p>Isi detail menu dan atur opsi pilihan jika tersedia.</p></div>
             <button class="dialog-close" id="close-add-menu" type="button" aria-label="Tutup formulir">×</button>
         </div>
         <form class="dialog-form" id="add-product-form" method="post" action="{{ route('admin.products.create') }}" enctype="multipart/form-data">
@@ -23,7 +23,7 @@
                 </section>
                 <section class="form-section" aria-labelledby="options-title">
                     <div class="form-section-heading">
-                        <div><h3 id="options-title">Pilihan racikan <span style="font:500 10px 'Plus Jakarta Sans',sans-serif;color:var(--muted)">(opsional)</span></h3><p>Contoh: ukuran, tingkat gula, atau topping. Harga di bawah adalah tambahan.</p></div>
+                        <div><h3 id="options-title">Pilihan <span style="font:500 10px 'Plus Jakarta Sans',sans-serif;color:var(--muted)">(opsional)</span></h3><p>Contoh: ukuran, tingkat gula, atau topping. Harga di bawah adalah tambahan.</p></div>
                         <button class="button button-soft button-small" id="add-option-group" type="button">＋ Tambah Grup</button>
                     </div>
                     <div class="option-groups" id="option-groups"><div class="option-empty"><strong>Belum ada pilihan tambahan.</strong> Menu tetap bisa dipesan tanpa opsi. Contoh pemakaian: klik <b>＋ Tambah Grup</b>, isi nama grup <b>Ukuran</b>, lalu tambah opsi <b>Regular</b> (harga tambahan 0) dan <b>Large</b> (harga tambahan 3000). Pelanggan lalu bisa memilih salah satu saat memesan.</div></div>

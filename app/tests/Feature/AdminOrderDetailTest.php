@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -14,6 +13,7 @@ class AdminOrderDetailTest extends TestCase
     private function seedOrder(array $overrides = []): int
     {
         return DB::table('orders')->insertGetId(array_merge([
+            'store_id' => 1,
             'code' => 'RT-261022-A1IZW',
             'customer_name' => 'Pelanggan',
             'phone' => '081234567890',
@@ -47,7 +47,7 @@ class AdminOrderDetailTest extends TestCase
 
     public function test_admin_can_view_full_order_detail(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAs($this->admin(), 'admin');
         $id = $this->seedOrder();
 
         $this->getJson("/admin/orders/{$id}")
@@ -76,14 +76,14 @@ class AdminOrderDetailTest extends TestCase
 
     public function test_order_detail_returns_404_for_unknown_id(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAs($this->admin(), 'admin');
 
         $this->getJson('/admin/orders/9999')->assertNotFound();
     }
 
     public function test_order_detail_items_are_decoded_json(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAs($this->admin(), 'admin');
         $id = $this->seedOrder();
 
         $this->getJson("/admin/orders/{$id}")

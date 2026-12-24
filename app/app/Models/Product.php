@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class Product extends Model
 {
-    use HasFactory;
+    use BelongsToStore, HasFactory;
 
     protected $table = 'products';
 

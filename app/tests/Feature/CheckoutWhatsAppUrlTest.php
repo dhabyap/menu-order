@@ -12,10 +12,11 @@ class CheckoutWhatsAppUrlTest extends TestCase
 
     private function seedStore(): void
     {
-        DB::table('store_settings')->updateOrInsert(['key' => 'whatsapp'], ['value' => '6289674952567']);
-        DB::table('store_settings')->updateOrInsert(['key' => 'store_name'], ['value' => 'Chagow']);
+        DB::table('store_settings')->updateOrInsert(['store_id' => 1, 'key' => 'whatsapp'], ['value' => '6289674952567']);
+        DB::table('store_settings')->updateOrInsert(['store_id' => 1, 'key' => 'store_name'], ['value' => 'Chagow']);
 
         DB::table('products')->insert([
+            'store_id' => 1,
             'prototype_id' => 'proto-1',
             'name' => 'Teh Melati',
             'price' => 12000,
@@ -58,7 +59,7 @@ class CheckoutWhatsAppUrlTest extends TestCase
         $this->assertStringContainsString('Teh Melati', $decoded);
         $this->assertStringContainsString('/track/'.$trackingToken, $decoded);
 
-        $this->assertSame(url('/track/'.$trackingToken), $response->json('tracking_url'));
+        $this->assertSame(url('/toko/track/'.$trackingToken), $response->json('tracking_url'));
     }
 
     public function test_duplicate_checkout_returns_the_same_whatsapp_url(): void

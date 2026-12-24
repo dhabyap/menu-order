@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -12,9 +11,10 @@ class EventLogTest extends TestCase
 
     public function test_backup_records_event_log_entry(): void
     {
-        $user = User::factory()->create();
+        config(['admin.email' => 'pengelola@example.test']);
+        $user = $this->admin();
 
-        $this->actingAs($user)->post('/admin/backups/now')->assertStatus(200);
+        $this->actingAs($user, 'admin')->post('/admin/backups/now')->assertStatus(200);
 
         $this->assertDatabaseHas('event_logs', [
             'event' => 'backup.completed',
@@ -37,9 +37,9 @@ class EventLogTest extends TestCase
 
     public function test_admin_failed_validation_action_records_failed_event_log(): void
     {
-        $user = User::factory()->create();
+        $user = $this->admin();
 
-        $this->actingAs($user)->post('/admin/settings', [
+        $this->actingAs($user, 'admin')->post('/admin/settings', [
             'store_name' => '',
         ])->assertRedirect();
 

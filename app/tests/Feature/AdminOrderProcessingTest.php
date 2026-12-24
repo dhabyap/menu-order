@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -14,6 +13,7 @@ class AdminOrderProcessingTest extends TestCase
     private function seedOrder(array $overrides = []): int
     {
         return DB::table('orders')->insertGetId(array_merge([
+            'store_id' => 1,
             'code' => 'RT-261022-A1IZW',
             'customer_name' => 'Pelanggan',
             'phone' => '081234567890',
@@ -43,7 +43,7 @@ class AdminOrderProcessingTest extends TestCase
 
     public function test_admin_can_change_order_status(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAs($this->admin(), 'admin');
         $id = $this->seedOrder();
 
         $this->patchJson("/admin/orders/{$id}/status", ['status' => 'processing'])
@@ -58,7 +58,7 @@ class AdminOrderProcessingTest extends TestCase
 
     public function test_order_status_update_rejects_unknown_status(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAs($this->admin(), 'admin');
         $id = $this->seedOrder();
 
         $this->patchJson("/admin/orders/{$id}/status", ['status' => 'paid'])->assertStatus(422);
@@ -67,14 +67,14 @@ class AdminOrderProcessingTest extends TestCase
 
     public function test_order_status_update_requires_existing_order(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAs($this->admin(), 'admin');
 
         $this->patchJson('/admin/orders/9999/status', ['status' => 'processing'])->assertNotFound();
     }
 
     public function test_order_summary_endpoint_reports_count_and_revenue(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAs($this->admin(), 'admin');
         $this->seedOrder(['total' => 7000]);
         $cancelled = $this->seedOrder(['code' => 'RT-261022-B2JYX', 'total' => 5000, 'status' => 'cancelled']);
 
@@ -93,7 +93,7 @@ class AdminOrderProcessingTest extends TestCase
 
     public function test_dashboard_includes_the_order_detail_dialog(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAs($this->admin(), 'admin');
 
         $this->get('/admin')
             ->assertOk()
@@ -103,7 +103,7 @@ class AdminOrderProcessingTest extends TestCase
 
     public function test_dashboard_orders_table_renders_status_control(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAs($this->admin(), 'admin');
         $this->seedOrder();
 
         $this->get('/admin')
@@ -115,7 +115,7 @@ class AdminOrderProcessingTest extends TestCase
 
     public function test_orders_table_fragment_lists_orders(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAs($this->admin(), 'admin');
         $this->seedOrder();
 
         $this->get('/admin/orders/table')
@@ -126,7 +126,7 @@ class AdminOrderProcessingTest extends TestCase
 
     public function test_admin_can_export_orders_to_csv(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAs($this->admin(), 'admin');
         $this->seedOrder();
 
         $response = $this->get('/admin/orders/export');
@@ -138,7 +138,7 @@ class AdminOrderProcessingTest extends TestCase
 
     public function test_csv_export_neutralises_spreadsheet_formulas(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAs($this->admin(), 'admin');
         $this->seedOrder([
             'customer_name' => '=cmd|\' /C calc\'!A0',
             'phone' => '+6281234567890',

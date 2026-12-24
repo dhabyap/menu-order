@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\Category;
-use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -14,8 +13,8 @@ class AdminCategoryReorderTest extends TestCase
 
     private function adminHeaders(): array
     {
-        $user = User::factory()->create();
-        $this->actingAs($user, 'web');
+        $user = $this->admin();
+        $this->actingAs($user, 'admin');
 
         return ['HTTP_REFERER' => url('/admin')];
     }

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\EventLog;
+use App\Support\CurrentStore;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -134,6 +135,7 @@ class EventLogger
 
         try {
             EventLog::create([
+                'store_id' => CurrentStore::check()?->id,
                 'event' => $event,
                 'level' => $level,
                 'status' => $status,

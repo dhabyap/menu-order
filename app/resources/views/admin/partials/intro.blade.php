@@ -2,7 +2,7 @@
             <div>
                 <div class="eyebrow"><span>✿</span> Panel pengelola</div>
                 <h1>Dashboard Pengelola</h1>
-                <p>Halo! Kelola menu, pesanan, dan informasi kedai {{ $storeName }}.</p>
+                <p>Halo! Kelola menu, pesanan, dan informasi toko {{ $storeName }}.</p>
             </div>
         </div>
 

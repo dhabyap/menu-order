@@ -20,7 +20,9 @@
         ];
     @endphp
     <title>{{ $code ? 'Lacak '.$code : 'Lacak Pesanan' }} — {{ $storeName }}</title>
-    <link rel="stylesheet" href="/assets/catalog/catalog.css">
+    <link rel="stylesheet" href="/css/fonts.css">
+    <link rel="stylesheet" href="/assets/catalog/catalog.css?v={{ @filemtime(public_path('assets/catalog/catalog.css')) }}">
+    <style>:root{!! '{'.\App\Support\StoreTheme::cssVariables().'}' !!}</style>
 </head>
 <body>
     <div class="shell">
@@ -33,9 +35,9 @@
                 </div>
             </div>
             <nav class="site-nav" aria-label="Navigasi utama">
-                <a href="/">Menu</a>
-                <a href="/track">Cek Pesanan</a>
-                <a href="/#storeFooter">Kontak</a>
+                <a href="{{ \App\Support\CurrentStore::url() }}">Menu</a>
+                <a href="{{ \App\Support\CurrentStore::url() }}/track">Cek Pesanan</a>
+                <a href="{{ \App\Support\CurrentStore::url() }}#storeFooter">Kontak</a>
             </nav>
         </header>
 
@@ -49,7 +51,7 @@
             </section>
 
             <section id="trackForm" class="track-form">
-                <form method="GET" action="/track" class="track-form-inner" id="trackLookupForm">
+                <form method="GET" action="{{ \App\Support\CurrentStore::url() }}/track" class="track-form-inner" id="trackLookupForm">
                     <input type="text" name="token" placeholder="Tempel tautan atau kode lacak pesanan" required class="track-input" value="" autocomplete="off" aria-label="Kode lacak pesanan">
                     <button type="submit" class="hero-action-primary">Lacak</button>
                 </form>
@@ -67,7 +69,7 @@
                         @if ($isCancelled)
                             <div class="track-cancelled" role="status">
                                 <strong>Pesanan dibatalkan</strong>
-                                <p>Hubungi kedai jika kamu memerlukan bantuan atau ingin membuat pesanan baru.</p>
+                                <p>Hubungi toko jika kamu memerlukan bantuan atau ingin membuat pesanan baru.</p>
                             </div>
                         @else
                             <ol class="track-timeline" aria-label="Progres pesanan">
@@ -144,9 +146,9 @@
                         </div>
 
                         <div class="track-actions">
-                            <a class="hero-action-primary" href="/#productGrid">Pesan lagi</a>
+                            <a class="hero-action-primary" href="{{ \App\Support\CurrentStore::url() }}#productGrid">Pesan lagi</a>
                             @if ($whatsapp)
-                                <a class="btn-sec-action" href="https://wa.me/{{ $whatsapp }}?text={{ urlencode('Halo '.$storeName.', saya ingin menanyakan pesanan #'.$code.'.') }}" target="_blank" rel="noopener noreferrer">Hubungi kedai</a>
+                                <a class="btn-sec-action" href="https://wa.me/{{ $whatsapp }}?text={{ urlencode('Halo '.$storeName.', saya ingin menanyakan pesanan #'.$code.'.') }}" target="_blank" rel="noopener noreferrer">Hubungi toko</a>
                             @endif
                         </div>
                     </div>
@@ -165,8 +167,8 @@
                 </span>
             </a>
             <div class="footer-links">
-                <a href="/">Menu</a>
-                <a href="/track">Cek pesanan</a>
+                <a href="{{ \App\Support\CurrentStore::url() }}">Menu</a>
+                <a href="{{ \App\Support\CurrentStore::url() }}/track">Cek pesanan</a>
             </div>
             <p class="footer-copy">&copy; <span id="footerYear"></span> <span id="footerCopyrightName">{{ $storeName }}</span></p>
             <p class="footer-address" id="footerStoreAddress" style="display:none;"></p>
@@ -186,7 +188,7 @@
                     // Accept a full tracking URL pasted from WhatsApp.
                     const match = val.match(/\/track\/([^\/\s?#]+)/);
                     if (match) val = match[1];
-                    window.location.href = '/track/' + encodeURIComponent(val);
+                    window.location.href = @json(\App\Support\CurrentStore::url('/track/')) + encodeURIComponent(val);
                 });
             }
         })();

@@ -48,7 +48,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
     <title>Pesanan Tercatat · {{ $storeName }}</title>
-    <link rel="stylesheet" href="/assets/catalog/catalog.css">
+    <link rel="stylesheet" href="/css/fonts.css">
+    <link rel="stylesheet" href="/assets/catalog/catalog.css?v={{ @filemtime(public_path('assets/catalog/catalog.css')) }}">
+    <style>:root{!! '{'.\App\Support\StoreTheme::cssVariables().'}' !!}</style>
 </head>
 <body>
 <div class="shell">
@@ -60,8 +62,8 @@
             </div>
         </div>
         <nav class="site-nav" aria-label="Navigasi utama">
-            <a href="/">Menu</a>
-            <a href="/track">Cek Pesanan</a>
+            <a href="{{ \App\Support\CurrentStore::url() }}">Menu</a>
+            <a href="{{ \App\Support\CurrentStore::url() }}/track">Cek Pesanan</a>
         </nav>
     </header>
 

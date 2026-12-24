@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Support\CurrentStore;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreOrderRequest extends FormRequest
 {
@@ -31,7 +33,7 @@ class StoreOrderRequest extends FormRequest
             'service' => ['required', 'in:Ambil Sendiri,Antar'],
             'note' => ['nullable', 'string', 'max:2000'],
             'items' => ['required', 'array', 'min:1', 'max:50'],
-            'items.*.product_id' => ['required', 'string', 'exists:products,prototype_id'],
+            'items.*.product_id' => ['required', 'string', Rule::exists('products', 'prototype_id')->where('store_id', CurrentStore::id())],
             'items.*.quantity' => ['required', 'integer', 'min:1', 'max:99'],
             'items.*.options' => ['nullable', 'array'],
             'items.*.note' => ['nullable', 'string', 'max:120'],

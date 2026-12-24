@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-    <title>Masuk Pengelola · {{ $storeName }}</title>
+    <title>Masuk Pengelola</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -11,22 +11,18 @@
 </head>
 <body>
     <header class="page-top">
-        <a class="brand" href="/" aria-label="{{ $storeName }}, kembali ke katalog">
-            @if($logoUrl)<img class="mark brand-logo" src="{{ $logoUrl }}" alt="Logo {{ $storeName }}">@else<span class="mark">{{ mb_substr($storeName, 0, 1) }}</span>@endif
-            <span>{{ $storeName }}<small>{{ $storeTagline }}</small></span>
-        </a>
-        <a class="back-link" href="/"><span aria-hidden="true">← </span>Kembali ke katalog</a>
+        <span class="brand"><span class="mark">T</span><span>Kelola Toko<small>Dashboard pengelola</small></span></span>
     </header>
 
     <main class="login-area">
         <div class="login-layout">
-            <section class="welcome-panel" aria-label="Selamat datang di {{ $storeName }}">
+            <section class="welcome-panel" aria-label="Selamat datang">
                 <div class="welcome-kicker"><span>✿</span> Ruang pengelola</div>
                 <div class="welcome-copy">
-                    <h1>Kelola kedai, sepenuh hati.</h1>
-                    <p>Masuk untuk mengelola menu, meninjau pesanan, dan memperbarui informasi kedai {{ $storeName }}.</p>
+                    <h1>Kelola toko, sepenuh hati.</h1>
+                    <p>Masuk untuk mengelola menu, meninjau pesanan, dan memperbarui informasi tokomu.</p>
                 </div>
-                <div class="welcome-note"><span>✓</span> Dashboard khusus pengelola kedai</div>
+                <div class="welcome-note"><span>✓</span> Dashboard khusus pengelola toko</div>
             </section>
 
             <section class="form-panel" aria-labelledby="login-title">
@@ -43,7 +39,7 @@
                     @csrf
                     <div class="field">
                         <label for="email">Email</label>
-                        <div class="input-wrap"><span class="input-icon" aria-hidden="true">✉</span><input id="email" type="email" name="email" required autofocus autocomplete="username" value="{{ old('email') }}" placeholder="nama@kedai.com"></div>
+                        <div class="input-wrap"><span class="input-icon" aria-hidden="true">✉</span><input id="email" type="email" name="email" required autofocus autocomplete="username" value="{{ old('email') }}" placeholder="nama@toko.com"></div>
                     </div>
                     <div class="field">
                         <label for="password">Kata sandi</label>
@@ -56,6 +52,6 @@
             </section>
         </div>
     </main>
-    <footer class="page-bottom">{{ $storeName }} · {{ $storeTagline ?: 'Diracik Perlahan, Diseduh Segar' }}</footer>
+    <footer class="page-bottom">Kelola Toko · Menu dan pemesanan</footer>
 </body>
 </html>

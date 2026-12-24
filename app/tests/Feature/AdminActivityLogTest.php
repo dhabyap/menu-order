@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Http\Middleware\LogAdminActivity;
 use App\Models\ActivityLog;
-use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -14,9 +13,9 @@ class AdminActivityLogTest extends TestCase
 
     public function test_admin_action_is_logged_when_success(): void
     {
-        $user = User::factory()->create();
+        $user = $this->admin();
 
-        $response = $this->actingAs($user)->post('/admin/settings', [
+        $response = $this->actingAs($user, 'admin')->post('/admin/settings', [
             'store_name' => 'Toko Baru',
             'hero_heading' => 'Menu Baru',
             'hero_description' => 'Deskripsi',
@@ -39,9 +38,9 @@ class AdminActivityLogTest extends TestCase
 
     public function test_failed_admin_action_is_not_logged_as_success(): void
     {
-        $user = User::factory()->create();
+        $user = $this->admin();
 
-        $response = $this->actingAs($user)->post('/admin/settings', [
+        $response = $this->actingAs($user, 'admin')->post('/admin/settings', [
             // Invalid payload → 302 redirect back with errors, no mutation.
             'store_name' => '',
         ]);
@@ -60,9 +59,9 @@ class AdminActivityLogTest extends TestCase
 
     public function test_get_request_is_not_logged(): void
     {
-        $user = User::factory()->create();
+        $user = $this->admin();
 
-        $this->actingAs($user)->get('/admin/orders')->assertOk();
+        $this->actingAs($user, 'admin')->get('/admin/orders')->assertOk();
 
         $this->assertDatabaseCount('activity_logs', 0);
     }

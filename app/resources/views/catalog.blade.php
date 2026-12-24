@@ -1,5 +1,9 @@
 <!DOCTYPE html>
-<html lang="id">
+@php
+  $heading = $settings['hero_heading'] ?? 'Pilih favoritmu.';
+  $longestWord = max(array_map('mb_strlen', preg_split('/\s+/u', trim($heading)) ?: [$heading]));
+@endphp
+<html lang="id" data-store-base="/{{ \App\Support\CurrentStore::get()->slug }}" @if(\App\Models\Store::default()?->is(\App\Support\CurrentStore::get())) data-default-store @endif data-theme="{{ \App\Support\StoreTheme::name($settings['theme'] ?? null, request()->query('tema')) }}">
 
 <head>
   <meta charset="utf-8" />
@@ -16,8 +20,9 @@
   <link rel="preload" href="/css/fonts.css" as="style" />
   <link rel="stylesheet" href="/css/fonts.css" media="print" onload="this.media='all'">
   <noscript><link rel="stylesheet" href="/css/fonts.css"></noscript>
-    <link rel="stylesheet" href="assets/catalog/catalog.css" />
-
+    <link rel="stylesheet" href="/assets/catalog/catalog.css?v={{ @filemtime(public_path('assets/catalog/catalog.css')) }}" />
+  <link rel="stylesheet" href="/assets/catalog/themes.css?v={{ @filemtime(public_path('assets/catalog/themes.css')) }}" />
+  <style>:root{!! '{'.\App\Support\StoreTheme::cssVariables().'}' !!}</style>
 </head>
 
 <body>
@@ -41,7 +46,6 @@
         <a href="#storeFooter">Kontak</a>
       </nav>
       <div class="top-actions">
-        <span class="badge-open" id="statusBadge" aria-live="polite">Pesan online</span>
         <button class="btn-cart-top" id="topCartBtn">
           <span>Keranjang</span>
           <span id="topCartCount" class="cart-count-badge">0</span>
@@ -53,39 +57,32 @@
     <main id="viewPublic">
       <!-- Hero Section -->
       <section class="hero">
-        <div>
-          <div class="eyebrow" id="heroEyebrow">Menu {{ $settings['store_name'] ?? '' }}</div>
-          <h1 id="heroHeading">Pilih minuman favoritmu.</h1>
-          <p id="heroDescription">Telusuri menu yang tersedia dan sesuaikan racikan sebelum memesan.</p>
+        <div class="hero-copy">
+          <span class="badge-open" id="statusBadge" aria-live="polite">Pesan online</span>
+          <h1 id="heroHeading" style="--chars:{{ max(6, mb_strlen($heading)) }};--word:{{ max(5, $longestWord) }}">{{ $heading }}</h1>
+          <p id="heroDescription">{{ preg_replace('/\s*\R\s*/', "\n", trim($settings['hero_description'] ?? 'Telusuri menu yang tersedia dan sesuaikan pilihan sebelum memesan.')) }}</p>
           <div class="hero-actions">
-            <a class="hero-action-primary" href="#productGrid">Lihat menu <span aria-hidden="true">↓</span></a>
+            <a class="hero-action-primary" href="#productGrid">Lihat menu</a>
             <a class="hero-action-secondary" href="#orderGuide">Cara pesan</a>
           </div>
           <div class="hero-badges" id="heroBadges" hidden>
           </div>
         </div>
-        <div class="promo-box" id="storeOriginCard" aria-live="polite">
-          <div class="store-origin-heading"><span class="store-origin-mark" aria-hidden="true">⌖</span><div><b>Dikirim dari</b><small id="storeOriginName">{{ $settings['store_name'] ?? 'Toko' }}</small></div></div>
-          <p class="store-origin-address" id="storeOriginAddress">{{ $settings['store_address'] ?? 'Alamat toko belum tersedia.' }}</p>
-          <a class="store-origin-map" id="storeOriginMap" href="#" target="_blank" rel="noopener noreferrer" hidden>Lihat lokasi toko <span aria-hidden="true">↗</span></a>
-          <div class="store-origin-map-frame" id="storeOriginMapFrame" hidden>
-            <iframe id="storeOriginMapEmbed" title="Peta lokasi toko" loading="lazy" referrerpolicy="no-referrer" allowfullscreen onerror="this.style.display='none';document.getElementById('mapFallback').style.display='block';"></iframe>
-            <div id="mapFallback" style="display:none;text-align:center;padding:12px 8px;background:var(--bg-soft);border-radius:8px;margin-top:8px;">
-              <p style="font-size:12px;color:var(--muted);margin:0 0 8px">Peta tidak dapat dimuat.</p>
-              <a id="mapFallbackLink" href="#" target="_blank" rel="noopener noreferrer" class="btn-sec-action" style="display:inline-block;text-decoration:none;">Buka di Google Maps ↗</a>
-            </div>
-          </div>
-          <span class="store-origin-note">Pemesanan dan pengantaran dimulai dari lokasi ini.</span>
+        <div class="hero-photos" id="heroPhotos" data-count="3">
+          <div class="hero-photo"></div><div class="hero-photo"></div><div class="hero-photo"></div>
         </div>
       </section>
 
 
+      <div class="ticker" id="ticker" aria-hidden="true" hidden></div>
+      <section class="cat-tiles" id="categoryTiles" aria-label="Pilih kategori" hidden></section>
+
       <!-- Catalog Sticky Tools -->
       <section class="catalog-tools" aria-label="Pencarian dan pengurutan menu">
         <div class="search-box">
-          <input type="text" id="searchInput" placeholder="Cari teh, melati, lemon, manis..." aria-label="Cari menu" />
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6" /><path d="M13 13l5 5" /></svg>
+          <input type="text" id="searchInput" placeholder="Cari menu" aria-label="Cari menu" />
         </div>
-        <nav class="special-filters" id="specialFilters" aria-label="Filter Khusus"></nav>
         <label class="catalog-sort-label" for="productSort">Urutkan
           <select id="productSort" class="catalog-sort">
             <option value="featured">Unggulan</option>
@@ -96,30 +93,48 @@
             <option value="best_seller">Terlaris</option>
           </select>
         </label>
-        <nav class="category-nav" id="categoryNav" aria-label="Kategori Menu"></nav>
+        <div class="filter-row">
+          <nav class="category-nav" id="categoryNav" aria-label="Kategori Menu"></nav>
+          <nav class="special-filters" id="specialFilters" aria-label="Filter Khusus"></nav>
+        </div>
       </section>
 
       <section class="featured-section" id="featuredSection" aria-labelledby="featuredTitle" hidden>
-        <div class="featured-heading"><div><span class="eyebrow">Pilihan kedai</span><h2 id="featuredTitle">Menu unggulan</h2><p>Rekomendasi pilihan dari kedai untuk dicoba.</p></div><span class="featured-mark" aria-hidden="true">✦</span></div>
+        <div class="featured-heading"><h2 id="featuredTitle">Paling disukai</h2></div>
         <div class="products featured-products" id="featuredGrid"></div>
       </section>
 
       <section class="catalog-section" aria-labelledby="catalogTitle">
-        <div class="catalog-section-heading"><div><span class="eyebrow">Jelajahi</span><h2 id="catalogTitle">Semua menu</h2></div><span id="catalogCount" class="catalog-count" aria-live="polite"></span></div>
+        <div class="catalog-section-heading"><h2 id="catalogTitle">Semua menu</h2><span id="catalogCount" class="catalog-count" aria-live="polite"></span></div>
         <div class="products" id="productGrid"></div>
       </section>
 
       <section class="order-guide" id="orderGuide" aria-labelledby="orderGuideTitle">
         <div class="section-heading">
-          <span class="eyebrow">Mudah dan praktis</span>
           <h2 id="orderGuideTitle">Cara pesan</h2>
-          <p>Siapkan pesananmu dalam beberapa langkah.</p>
         </div>
         <ol class="order-steps">
-          <li><span class="step-number">01</span><div><strong>Pilih menu</strong><p>Jelajahi menu dan pilih minuman yang kamu suka.</p></div></li>
-          <li><span class="step-number">02</span><div><strong>Atur racikan</strong><p>Pilih opsi yang tersedia, jumlah, dan tambahkan catatan bila perlu.</p></div></li>
-          <li><span class="step-number">03</span><div><strong>Tinjau pesanan</strong><p>Periksa keranjang, lalu teruskan pesanan melalui WhatsApp.</p></div></li>
+          <li><span class="step-number">1</span><div><strong>Pilih menu</strong><p>Jelajahi menu dan pilih yang kamu suka.</p></div></li>
+          <li><span class="step-number">2</span><div><strong>Atur pilihan</strong><p>Pilih opsi yang tersedia, jumlah, dan tambahkan catatan bila perlu.</p></div></li>
+          <li><span class="step-number">3</span><div><strong>Tinjau pesanan</strong><p>Periksa keranjang, lalu teruskan pesanan melalui WhatsApp.</p></div></li>
         </ol>
+      </section>
+
+      <section class="store-origin" id="storeOriginCard" aria-labelledby="storeOriginTitle">
+        <div>
+          <h2 id="storeOriginTitle">Lokasi toko</h2>
+          <p class="store-origin-name" id="storeOriginName">{{ $settings['store_name'] ?? 'Toko' }}</p>
+          <p class="store-origin-address" id="storeOriginAddress">{{ $settings['store_address'] ?? 'Alamat toko belum tersedia.' }}</p>
+          <a class="store-origin-map" id="storeOriginMap" href="#" target="_blank" rel="noopener noreferrer" hidden>Buka di peta</a>
+          <p class="store-origin-note">Pesanan diambil dan diantar dari lokasi ini.</p>
+        </div>
+        <div class="store-origin-map-frame" id="storeOriginMapFrame" hidden>
+          <iframe id="storeOriginMapEmbed" title="Peta lokasi toko" loading="lazy" referrerpolicy="no-referrer" allowfullscreen onerror="this.style.display='none';document.getElementById('mapFallback').style.display='block';"></iframe>
+          <div class="map-fallback" id="mapFallback" style="display:none">
+            <p>Peta tidak dapat dimuat.</p>
+            <a id="mapFallbackLink" href="#" target="_blank" rel="noopener noreferrer" class="btn-sec-action">Buka di Google Maps</a>
+          </div>
+        </div>
       </section>
 
       <footer class="site-footer" id="storeFooter">
@@ -141,12 +156,11 @@
       <div class="cart-badge" id="floatBadge">0</div>
       <div>
         <span class="float-title">Pesanan Kamu</span>
-        <span class="float-sub" id="floatSub">0 menu siap diracik</span>
+        <span class="float-sub" id="floatSub">0 menu</span>
       </div>
     </div>
     <div class="float-right">
       <span class="float-total" id="floatTotal">Rp0</span>
-      <span>→</span>
     </div>
   </button>
 
@@ -156,7 +170,7 @@
     <div class="drawer-head">
       <div>
         <h2 id="cartDrawerTitle">Pesanan Anda</h2>
-        <span style="font-size: 11px; color: var(--muted)" id="cartDrawerSubtitle">0 menu</span>
+        <span style="font-size: 14px; color: var(--muted)" id="cartDrawerSubtitle">0 menu</span>
       </div>
       <button class="btn-close" id="btnCloseCart" aria-label="Tutup keranjang">×</button>
     </div>
@@ -165,14 +179,14 @@
       <div id="cartItemsList"></div>
 
       <div
-        style="background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-top: 14px">
-        <span style="font-size: 12px; font-weight: 700; display: block; margin-bottom: 4px">Data Pemesan</span>
+        style="margin-top: 24px">
+        <span style="font-size: 18px; font-weight: 800; display: block; margin-bottom: 4px">Data Pemesan</span>
         <span class="field-hint" style="margin-bottom: 10px">Data pemesan disimpan di perangkat ini untuk memudahkan pesanan berikutnya. Pesanan yang dikirim tetap tersimpan di toko.</span>
 
         <div class="field">
           <label>Metode Pengambilan</label>
           <div class="service-toggle">
-            <button class="btn-srv active" type="button" data-srv="Ambil Sendiri" id="srvPickup" aria-pressed="true">Ambil di Kedai</button>
+            <button class="btn-srv active" type="button" data-srv="Ambil Sendiri" id="srvPickup" aria-pressed="true">Ambil di Toko</button>
             <button class="btn-srv" type="button" data-srv="Antar" id="srvDelivery" aria-pressed="false">Antar</button>
           </div>
         </div>
@@ -198,32 +212,32 @@
 
         <div class="field">
           <label for="inputNote">Catatan Tambahan (Opsional)</label>
-          <input type="text" id="inputNote" placeholder="Contoh: es dipisah, jangan terlalu manis" />
+          <input type="text" id="inputNote" placeholder="Contoh: tolong tambah sendok" />
         </div>
       </div>
     </div>
 
     <div class="drawer-foot">
       <div
-        style="display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 6px">
+        style="display: flex; justify-content: space-between; font-size: 14px; color: var(--muted); margin-bottom: 6px">
         <span>Subtotal</span>
         <span id="cartSubtotal" style="font-weight: 600; font-variant-numeric: tabular-nums">Rp0</span>
       </div>
       <div id="deliveryRow"
-        style="display: none; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); margin-bottom: 6px">
+        style="display: none; flex-direction: column; gap: 4px; font-size: 14px; color: var(--muted); margin-bottom: 6px">
         <div style="display: flex; justify-content: space-between;">
           <span>Ongkos Kirim <small id="deliveryDistanceLabel"></small></span>
           <span id="deliveryFeeTotal" style="font-weight: 600; font-variant-numeric: tabular-nums">Rp0</span>
         </div>
-        <div id="deliveryBreakdown" style="display: none; font-size: 11px; color: var(--muted); padding-left: 8px;">
+        <div id="deliveryBreakdown" style="display: none; font-size: 14px; color: var(--muted); padding-left: 8px;">
           <span id="deliveryBreakdownText"></span>
           <span id="deliveryEstimateNote" style="color: var(--amber); margin-left: 4px;"></span>
         </div>
       </div>
       <div
-        style="display: flex; justify-content: space-between; font-size: 15px; font-weight: 700; color: var(--ink); margin-bottom: 14px">
+        style="display: flex; justify-content: space-between; font-size: 18px; font-weight: 800; color: var(--ink); margin-bottom: 14px">
         <span>Total Bayar</span>
-        <span id="cartGrandTotal" style="color: var(--green); font-variant-numeric: tabular-nums">Rp0</span>
+        <span id="cartGrandTotal" style="color: var(--brand); font-variant-numeric: tabular-nums">Rp0</span>
       </div>
 
       <p id="checkoutFeedback" class="checkout-hint" role="status" aria-live="polite" style="margin: -6px 0 8px"></p>
@@ -231,7 +245,7 @@
         <span>Kirim Pesanan via WhatsApp</span>
         <span id="btnCheckoutTotal">Rp0</span>
       </button>
-      <p class="checkout-hint" id="checkoutHint">Pesanan akan disimpan terlebih dahulu, lalu WhatsApp terbuka untuk mengirim rincian ke kedai.</p>
+      <p class="checkout-hint" id="checkoutHint">Pesanan akan disimpan terlebih dahulu, lalu WhatsApp terbuka untuk mengirim rincian ke toko.</p>
       <div class="checkout-sub-actions">
         <button class="btn-sec-action" id="btnCopyOrder">Salin Format Teks</button>
         <button class="btn-sec-action" id="btnClearCart" style="color: var(--rose)">Kosongkan</button>
@@ -245,7 +259,7 @@
     <div class="drawer-head">
       <div>
         <h2 id="historyDrawerTitle">Cek Pesanan</h2>
-        <span style="font-size: 11px; color: var(--muted)" id="historyDrawerSubtitle">Riwayat pesanan kamu</span>
+        <span style="font-size: 14px; color: var(--muted)" id="historyDrawerSubtitle">Riwayat pesanan kamu</span>
       </div>
       <button class="btn-close" id="btnCloseHistory" type="button" aria-label="Tutup cek pesanan">&times;</button>
     </div>
@@ -277,22 +291,22 @@
     </div>
   </aside>
 
-  <!-- Customize Drink Modal -->
+  <!-- Customize Product Modal -->
   <div class="modal-wrap" id="customModal" aria-hidden="true" inert>
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalDrinkTitle" aria-describedby="modalDrinkDesc">
       <div class="modal-drink-image" id="modalDrinkImage" hidden></div>
       <div class="modal-head">
         <div>
-          <h3 id="modalDrinkTitle">Nama Minuman</h3>
-          <p id="modalDrinkDesc">Deskripsi seduhan teh</p>
+          <h3 id="modalDrinkTitle">Nama menu</h3>
+          <p id="modalDrinkDesc">Deskripsi menu</p>
         </div>
         <button class="btn-close" id="btnCloseModal" type="button" aria-label="Tutup penyesuaian menu">×</button>
       </div>
       <div class="modal-scroll" id="modalOptionsBody"></div>
       <div class="modal-note">
         <div class="field" style="margin-bottom: 0">
-          <label for="customItemNote">Catatan untuk minuman ini (opsional)</label>
-          <textarea id="customItemNote" rows="2" maxlength="120" placeholder="Contoh: es dipisah, jangan pakai sedotan"></textarea>
+          <label for="customItemNote">Catatan untuk menu ini (opsional)</label>
+          <textarea id="customItemNote" rows="2" maxlength="120" placeholder="Contoh: saus dipisah"></textarea>
         </div>
       </div>
       <div class="modal-foot">
@@ -343,7 +357,7 @@
 
   <div id="toastRoot" aria-live="polite" aria-atomic="true"></div>
 
-    <script src="assets/catalog/catalog.js"></script>
+    <script src="/assets/catalog/catalog.js?v={{ @filemtime(public_path('assets/catalog/catalog.js')) }}"></script>
 
 </body>
 

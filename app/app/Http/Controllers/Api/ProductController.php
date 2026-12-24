@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\ProductView;
+use App\Support\CurrentStore;
 use App\Support\OrderStatus;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -32,7 +32,7 @@ class ProductController extends Controller
      */
     public function index()
     {
-        $products = DB::table('products')
+        $products = CurrentStore::table('products')
             ->leftJoin('categories', 'categories.id', '=', 'products.category_id')
             ->where('products.available', true)
             ->select('products.*', 'categories.name as category_name')
@@ -105,7 +105,7 @@ class ProductController extends Controller
     {
         $since = now()->subDays(self::BEST_SELLER_DAYS - 1)->startOfDay();
 
-        $rows = DB::table('orders')
+        $rows = CurrentStore::table('orders')
             ->where('status', '!=', OrderStatus::CANCELLED)
             ->where('created_at', '>=', $since)
             ->pluck('items');

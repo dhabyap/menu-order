@@ -17,13 +17,13 @@ class AdminAuthenticationTest extends TestCase
 
     public function test_authenticated_user_can_open_dashboard(): void
     {
-        $admin = Admin::create(['email' => 'dashboard@example.test', 'password' => 'secret-password']);
+        $admin = Admin::create(['store_id' => 1, 'email' => 'dashboard@example.test', 'password' => 'secret-password']);
 
         $this->actingAs($admin, 'admin')
             ->get('/admin')
             ->assertOk()
             ->assertSee('Dashboard Pengelola')
-            ->assertSee('Menu kedai')
+            ->assertSee('Menu toko')
             ->assertSee('Riwayat Pesanan');
     }
 

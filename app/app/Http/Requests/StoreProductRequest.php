@@ -60,7 +60,7 @@ class StoreProductRequest extends FormRequest
     {
         $validator->after(function (Validator $validator) {
             if (! app(ProductOptionsValidator::class)->isValid($this->input('options_json'))) {
-                $validator->errors()->add('options_json', 'Format opsi racikan tidak valid.');
+                $validator->errors()->add('options_json', 'Format opsi pilihan tidak valid.');
             }
         });
     }

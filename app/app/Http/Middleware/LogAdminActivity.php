@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Models\ActivityLog;
 use App\Services\EventLogger;
+use App\Support\CurrentStore;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -72,6 +73,7 @@ class LogAdminActivity
 
         if (! $failed) {
             ActivityLog::create([
+                'store_id' => CurrentStore::check()?->id,
                 'user_email' => $request->user('admin')?->email,
                 'action' => $routeName,
                 'description' => $description,

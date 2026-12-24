@@ -82,12 +82,13 @@ class StoreHoursTest extends TestCase
 
     public function test_to_array_includes_timezone(): void
     {
+        $this->travelTo(Carbon::create(2026, 1, 1, 13, 30, 0, 'Asia/Jakarta'));
         $hours = StoreHours::fromSettings(['open_time' => '08:00', 'close_time' => '21:00']);
         $arr = $hours->toArray();
 
         $this->assertArrayHasKey('timezone', $arr);
         $this->assertSame('Asia/Jakarta', $arr['timezone']);
-        $this->assertTrue($arr['is_open']); // it's 13:30 now in Asia/Jakarta
+        $this->assertTrue($arr['is_open']);
     }
 
     public function test_to_array_respects_explicit_now_parameter(): void

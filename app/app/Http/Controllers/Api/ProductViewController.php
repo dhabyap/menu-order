@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Support\CurrentStore;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -32,7 +33,7 @@ class ProductViewController extends Controller
             $sessionId = hash('sha256', $request->ip().'|'.substr((string) $request->header('User-Agent'), 0, 50));
         }
 
-        $product = DB::table('products')
+        $product = CurrentStore::table('products')
             ->where('prototype_id', $validated['product_id'])
             ->first(['id']);
 
@@ -50,7 +51,7 @@ class ProductViewController extends Controller
         // Only a genuinely new session view moves the legacy lifetime counter,
         // so that number stays meaningful as well.
         if ($inserted === 1) {
-            DB::table('products')->where('id', $product->id)->increment('view_count');
+            CurrentStore::table('products')->where('id', $product->id)->increment('view_count');
         }
 
         return response()->json([
