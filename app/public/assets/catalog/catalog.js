@@ -48,6 +48,8 @@
         const config = await response.json();
 
         storeName = config.store_name || storeName;
+        // The platform's front page offers returning customers their store.
+        try { localStorage.setItem("last_store", JSON.stringify({ name: storeName, path: storeBase })); } catch {}
         deliveryFeeConfigured = Number(config.delivery_fee) || 0;
         const originName = document.getElementById("storeOriginName");
         const originAddress = document.getElementById("storeOriginAddress");

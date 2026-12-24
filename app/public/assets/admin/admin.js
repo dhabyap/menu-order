@@ -301,85 +301,127 @@ document.querySelectorAll('[data-add-option-group]').forEach((button) => {
 // Order processing: change status, live counter, and auto-refresh.
 const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content ?? '';
 const ordersBody = document.getElementById('orders-body');
-const ordersLive = document.getElementById('orders-live'); // may be null after redesign
-const ordersRefresh = document.getElementById('orders-refresh'); // may be null after redesign
-const totalOrdersStat = document.querySelector('.stats .stat-card strong');
-const revenueStat = document.querySelector('.stats .stat-card:nth-child(4) strong');
-let latestOrderId = 0;
+const overviewPanel = document.getElementById('overview');
+const baseTitle = document.title;
+let latestOrderId = null;
+let lastOrdersState = '';
+let ordersUrl = '/admin/orders/table';
 
-const statusClass = (status) => `order-status-select status-${status}`;
-
-const updateOrdersIndicator = (count) => {
-    if (!ordersLive) return;
-    ordersLive.textContent = `${count} pesanan · diperbarui ${new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}`;
-};
-
-const reloadOrders = async () => {
-    if (!ordersBody) return;
-    const response = await fetch('/admin/orders/table', { headers: { Accept: 'text/html' } });
-    if (!response.ok) return;
-    ordersBody.innerHTML = await response.text();
-};
-
-const refreshOrderSummary = async (forceTable = false) => {
-    if (!ordersBody) return;
-    const response = await fetch('/admin/orders', { headers: { Accept: 'application/json' } });
-    if (!response.ok) return;
-    const data = await response.json();
-
-    if (totalOrdersStat) totalOrdersStat.textContent = data.count;
-    if (revenueStat) revenueStat.textContent = formatRupiah(data.revenue);
-    updateOrdersIndicator(data.count);
-
-    if (forceTable || (latestOrderId && data.latest_id > latestOrderId)) {
-        await reloadOrders();
-        if (!forceTable && ordersLive) ordersLive.textContent = `Pesanan baru masuk (${data.count})`;
+const loadOrders = async (url = ordersUrl) => {
+    ordersBody.classList.add('is-loading');
+    try {
+        const response = await fetch(url, { headers: { Accept: 'text/html' } });
+        if (!response.ok) throw new Error('failed');
+        ordersBody.innerHTML = await response.text();
+        ordersUrl = url;
+    } catch {
+        toast('Gagal memuat pesanan. Coba lagi.', 'error');
+    } finally {
+        ordersBody.classList.remove('is-loading');
     }
-    latestOrderId = Math.max(latestOrderId, data.latest_id ?? 0);
 };
+
+const loadOverview = async () => {
+    const response = await fetch('/admin/overview', { headers: { Accept: 'text/html' } });
+    if (response.ok) overviewPanel.innerHTML = await response.text();
+};
+
+const showCounts = (counts) => {
+    document.querySelectorAll('[data-count]').forEach((el) => { el.textContent = counts[el.dataset.count] ?? 0; });
+    document.querySelectorAll('[data-pending-count]').forEach((el) => {
+        el.textContent = counts.pending;
+        el.hidden = !counts.pending;
+    });
+    document.title = counts.pending ? `(${counts.pending}) ${baseTitle}` : baseTitle;
+};
+
+// Reloads both order views only when something changed, so a page someone is
+// reading does not move under them.
+const refreshOrders = async (force = false) => {
+    let data;
+    try {
+        const response = await fetch('/admin/orders', { headers: { Accept: 'application/json' } });
+        if (!response.ok) return;
+        data = await response.json();
+    } catch {
+        return; // Offline for a moment; the next round tries again.
+    }
+
+    const latest = data.latest_id ?? 0;
+    const state = JSON.stringify([latest, data.counts]);
+    const changed = lastOrdersState !== '' && state !== lastOrdersState;
+    if (latestOrderId !== null && latest > latestOrderId) toast('Ada pesanan baru.', 'success');
+    latestOrderId = latest;
+    lastOrdersState = state;
+    showCounts(data.counts);
+    if (force || changed) await Promise.all([loadOrders(), loadOverview()]);
+};
+
+const setOrderStatus = async (id, status, reason = null) => {
+    const response = await fetch(`/admin/orders/${id}/status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': csrfToken },
+        body: JSON.stringify(reason === null ? { status } : { status, cancel_reason: reason }),
+    }).catch(() => null);
+    const data = await response?.json().catch(() => null);
+    if (!response?.ok) {
+        toast(data?.message || 'Gagal mengubah status pesanan.', 'error');
+        return false;
+    }
+    toast(`Status pesanan jadi ${data.label}.`, 'success');
+    await refreshOrders(true);
+    return true;
+};
+
+document.addEventListener('click', async (event) => {
+    const status = event.target.closest('button[data-order-status]');
+    if (status) {
+        status.disabled = true;
+        const done = await setOrderStatus(status.dataset.id, status.dataset.orderStatus);
+        status.disabled = false;
+        if (done && status.closest('dialog')) closeOrderDetail();
+        return;
+    }
+    const detail = event.target.closest('[data-order-detail]');
+    if (detail) return openOrderDetail(detail.dataset.id);
+
+    const go = event.target.closest('[data-go-tab]');
+    if (go) return switchTab(go.dataset.goTab);
+
+    const copy = event.target.closest('[data-copy]');
+    if (copy) {
+        try {
+            await navigator.clipboard.writeText(copy.dataset.copy);
+            toast('Tautan toko disalin.', 'success');
+        } catch {
+            toast(`Salin manual: ${copy.dataset.copy}`);
+        }
+    }
+});
+
+// Chart readout for pointer, touch and keyboard.
+const showChartTip = (event) => {
+    const day = event.target.closest?.('.chart-day');
+    const chart = day?.closest('[data-chart]');
+    if (!chart) return;
+    const tip = chart.querySelector('.chart-tip');
+    tip.querySelector('strong').textContent = day.dataset.value;
+    tip.querySelector('span').textContent = day.dataset.detail;
+    tip.hidden = false;
+    const box = chart.getBoundingClientRect();
+    const bar = day.getBoundingClientRect();
+    const left = bar.left - box.left + bar.width / 2 - tip.offsetWidth / 2;
+    tip.style.left = `${Math.max(0, Math.min(left, box.width - tip.offsetWidth))}px`;
+};
+const hideChartTip = (event) => {
+    if (event.target.closest?.('.chart-day')) event.target.closest('[data-chart]').querySelector('.chart-tip').hidden = true;
+};
+['pointerover', 'focusin'].forEach((type) => overviewPanel?.addEventListener(type, showChartTip));
+['pointerout', 'focusout'].forEach((type) => overviewPanel?.addEventListener(type, hideChartTip));
 
 if (ordersBody) {
-    refreshOrderSummary();
-    window.setInterval(() => refreshOrderSummary(), 20000);
-
-    if (ordersRefresh) {
-        ordersRefresh.addEventListener('click', () => refreshOrderSummary());
-    }
-
-    ordersBody.addEventListener('change', async (event) => {
-        const select = event.target.closest('select[data-order-status]');
-        if (!select) return;
-        const id = select.dataset.id;
-        const previous = select.dataset.previous ?? select.value;
-        select.disabled = true;
-        select.dataset.previous = select.value;
-
-        const response = await fetch(`/admin/orders/${id}/status`, {
-            method: 'PATCH',
-            headers: {
-                'Content-Type': 'application/json',
-                Accept: 'application/json',
-                'X-CSRF-TOKEN': csrfToken,
-            },
-            body: JSON.stringify({ status: select.value }),
-        });
-
-        select.disabled = false;
-        if (!response.ok) {
-            select.value = previous;
-            select.dataset.previous = previous;
-            let message = 'Gagal mengubah status pesanan.';
-            try {
-                const payload = await response.json();
-                if (payload && payload.message) message = payload.message;
-            } catch (_) { /* non-JSON error body */ }
-            toast(message, 'error');
-            return;
-        }
-        select.className = statusClass(select.value);
-        const statusLabel = select.options[select.selectedIndex]?.text || select.value;
-        toast(`Status pesanan #${id} → ${statusLabel}`, 'success');
-    });
+    refreshOrders();
+    window.setInterval(() => refreshOrders(), 20000);
 }
 
 // Order detail dialog.
@@ -387,6 +429,22 @@ const orderDetailDialog = document.getElementById('order-detail-dialog');
 const orderDetailError = document.getElementById('order-detail-error');
 
 const orderDetailField = (id) => document.getElementById(`order-detail-${id}`);
+
+const cancelForm = document.getElementById('cancel-form');
+const showCancelForm = (show) => {
+    cancelForm.hidden = !show;
+    document.getElementById('detail-actions').hidden = show;
+    if (show) document.getElementById('cancel-reason').focus();
+};
+document.getElementById('cancel-back').addEventListener('click', () => showCancelForm(false));
+cancelForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const submit = cancelForm.querySelector('[type="submit"]');
+    submit.disabled = true;
+    const done = await setOrderStatus(cancelForm.dataset.id, 'cancelled', document.getElementById('cancel-reason').value.trim());
+    submit.disabled = false;
+    if (done) closeOrderDetail();
+});
 
 const closeOrderDetail = () => {
     if (orderDetailDialog?.open) orderDetailDialog.close();
@@ -398,6 +456,10 @@ const resetOrderDetail = () => {
     ['code', 'customer', 'phone', 'address', 'service', 'note', 'created', 'updated', 'subtotal', 'fee', 'total']
         .forEach((id) => { const el = orderDetailField(id); if (el) el.textContent = '—'; });
     orderDetailField('items-body').replaceChildren();
+    document.getElementById('detail-actions').replaceChildren();
+    document.querySelectorAll('.detail-reason').forEach((el) => { el.hidden = true; });
+    cancelForm.reset();
+    showCancelForm(false);
     orderDetailField('status').textContent = '—';
     orderDetailField('status').className = '';
     orderDetailField('fee-row').hidden = false;
@@ -440,6 +502,25 @@ const renderOrderDetail = (data) => {
         body.append(row);
     });
 
+    document.querySelectorAll('.detail-reason').forEach((el) => { el.hidden = !data.status_reason; });
+    orderDetailField('reason').textContent = data.status_reason || '';
+
+    const actions = document.getElementById('detail-actions');
+    const button = (tag, className, text, attributes) => {
+        const el = document.createElement(tag);
+        el.className = `button ${className}`;
+        el.textContent = text;
+        Object.entries(attributes).forEach(([key, value]) => el.setAttribute(key, value));
+        actions.append(el);
+        return el;
+    };
+    if (data.next) button('button', 'button-primary', data.next.action, { type: 'button', 'data-order-status': data.next.status, 'data-id': data.id });
+    if (data.chat_url) button('a', 'button-soft', 'Chat WhatsApp', { href: data.chat_url, target: '_blank', rel: 'noopener' });
+    if (data.can_cancel) {
+        cancelForm.dataset.id = data.id;
+        button('button', 'button-danger', 'Batalkan', { type: 'button' }).addEventListener('click', () => showCancelForm(true));
+    }
+
     orderDetailField('subtotal').textContent = formatRupiah(data.subtotal);
     orderDetailField('total').textContent = formatRupiah(data.total);
 
@@ -472,19 +553,6 @@ const openOrderDetail = async (id) => {
     }
 };
 
-const bindOrderDetailTriggers = (container) => {
-    if (!container) return;
-    container.addEventListener('click', (event) => {
-        const button = event.target.closest('[data-order-detail]');
-        if (!button) return;
-        event.preventDefault();
-        openOrderDetail(button.dataset.id);
-    });
-};
-
-bindOrderDetailTriggers(ordersBody);
-bindOrderDetailTriggers(document.getElementById('recent-orders-body'));
-
 if (orderDetailDialog) {
     document.getElementById('close-order-detail').addEventListener('click', closeOrderDetail);
     orderDetailDialog.addEventListener('keydown', (event) => {
@@ -499,119 +567,16 @@ if (orderDetailDialog) {
     });
 }
 
-const backupsBody = document.getElementById('backups-body');
-const backupNow = document.getElementById('backup-now');
-const backupRefresh = document.getElementById('backup-refresh');
-
-const formatBytes = (bytes) => {
-    if (!bytes) return '0 B';
-    const k = 1024;
-    const sizes = ['B', 'KB', 'MB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
-};
-
-const reloadBackups = async () => {
-    if (!backupsBody) return;
-    try {
-        const response = await fetch('/admin/backups', { headers: { Accept: 'application/json' } });
-        if (!response.ok) throw new Error('failed');
-        const data = await response.json();
-        const backups = data.backups || [];
-        if (!backups.length) {
-            backupsBody.innerHTML = '<tr><td colspan="4" style="text-align:center; color: var(--muted);">Belum ada backup.</td></tr>';
-            return;
-        }
-        backupsBody.innerHTML = backups.map((backup) => `
-            <tr>
-                <td><code>${escapeHtml(backup.name)}</code></td>
-                <td>${formatBytes(backup.size)}</td>
-                <td>${backup.modified}</td>
-                <td><a class="button button-soft button-small" href="/admin/backups/download/${backup.name}" download>Unduh</a></td>
-            </tr>
-        `).join('');
-    } catch {
-        backupsBody.innerHTML = '<tr><td colspan="4" style="text-align:center; color: var(--muted);">Gagal memuat backup.</td></tr>';
-        toast('Gagal memuat daftar backup.', 'error');
-    }
-};
-
-if (backupNow) {
-    backupNow.addEventListener('click', async () => {
-        backupNow.disabled = true;
-        backupNow.textContent = 'Membuat…';
-        try {
-            const response = await fetch('/admin/backups/now', { method: 'POST', headers: { 'X-CSRF-TOKEN': csrfToken, Accept: 'application/json' } });
-            if (!response.ok) throw new Error('backup failed');
-            await reloadBackups();
-            toast('Backup berhasil dibuat.', 'success');
-        } catch {
-            toast('Gagal membuat backup.', 'error');
-        } finally {
-            backupNow.disabled = false;
-            backupNow.textContent = 'Backup Sekarang';
-        }
-    });
-}
-
-if (backupRefresh) {
-    backupRefresh.addEventListener('click', reloadBackups);
-}
-
-if (backupsBody) {
-    reloadBackups();
-}
-
-const activityLogBody = document.getElementById('activity-log-body');
-if (activityLogBody) {
-    const reloadActivityLog = async () => {
-        try {
-            const response = await fetch('/admin/activity-log', { headers: { Accept: 'application/json' } });
-            if (!response.ok) throw new Error('failed');
-            const data = await response.json();
-            const logs = data.logs || [];
-            if (!logs.length) {
-                activityLogBody.innerHTML = '<tr><td colspan="5" style="text-align:center; color: var(--muted);">Belum ada aktivitas.</td></tr>';
-                return;
-            }
-            activityLogBody.innerHTML = logs.map((log) => `
-                <tr>
-                    <td>${new Date(log.created_at).toLocaleString('id-ID')}</td>
-                    <td>${log.user_email || '—'}</td>
-                    <td><code>${escapeHtml(log.action)}</code></td>
-                    <td>${escapeHtml(log.description || '—')}</td>
-                    <td>${log.ip_address || '—'}</td>
-                </tr>
-            `).join('');
-        } catch {
-            activityLogBody.innerHTML = '<tr><td colspan="5" style="text-align:center; color: var(--muted);">Gagal memuat activity log.</td></tr>';
-        }
-    };
-    reloadActivityLog();
-}
-
 // Tab switching and quick-action filters
 function switchTab(name) {
     document.querySelectorAll('.tab-link').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === name));
     document.querySelectorAll('.tab-panel').forEach(panel => panel.classList.toggle('active', panel.dataset.tab === name));
     window.history.replaceState(null, '', `?tab=${encodeURIComponent(name)}`);
+    window.scrollTo(0, 0);
 }
 document.querySelectorAll('.tab-link').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
 const urlTab = new URLSearchParams(window.location.search).get('tab');
 if (urlTab) switchTab(urlTab);
-
-document.querySelectorAll('.stat-card').forEach(card => {
-    card.addEventListener('click', () => switchTab(card.dataset.tab));
-});
-
-document.getElementById('quick-add-menu')?.addEventListener('click', () => {
-    const dialog = document.getElementById('add-menu-dialog');
-    if (dialog) { dialog.showModal(); document.body.classList.add('dialog-open'); }
-});
-document.getElementById('quick-export')?.addEventListener('click', (event) => {
-    const button = event.currentTarget;
-    window.location.href = button.dataset.exportUrl || '/admin/orders/export';
-});
 
 const productsSearch = document.getElementById('products-search');
 const menuFilterButtons = [...document.querySelectorAll('[data-menu-filter]')];
@@ -650,202 +615,33 @@ document.addEventListener('keydown', event => {
     }
 });
 
-const ordersStatusFilter = document.getElementById('orders-status-filter');
-const ordersSearch = document.getElementById('orders-search');
-const ordersFrom = document.getElementById('orders-from');
-const ordersTo = document.getElementById('orders-to');
-
-let ordersDebounceTimer = null;
-
-function buildOrdersQueryParams() {
-    const params = new URLSearchParams();
-    if (ordersStatusFilter?.value) params.set('status', ordersStatusFilter.value);
-    if (ordersSearch?.value) params.set('search', ordersSearch.value);
-    if (ordersFrom?.value) params.set('from', ordersFrom.value);
-    if (ordersTo?.value) params.set('to', ordersTo.value);
-    return params.toString();
-}
-
-async function reloadOrdersTable(appendPage = false) {
-    if (!ordersBody) return;
-    const query = buildOrdersQueryParams();
-    const url = `/admin/orders/table?${query}`;
-
-    try {
-        const response = await fetch(url, { headers: { Accept: 'text/html' } });
-        if (!response.ok) throw new Error('failed');
-        const html = await response.text();
-
-        if (appendPage) {
-            // For pagination: append to existing body (though we'll just replace for simplicity)
-            ordersBody.innerHTML = html;
-        } else {
-            ordersBody.innerHTML = html;
-        }
-        updateOrdersIndicator(response.headers.get('X-Total-Count') ?? document.querySelectorAll('#orders-body tr[data-status]').length);
-        rebindOrderDetailTriggers();
-    } catch {
-        ordersBody.innerHTML = '<tr><td colspan="7" style="text-align:center; color: var(--muted);">Gagal memuat pesanan.</td></tr>';
-    }
-}
-
-function debouncedReloadOrders() {
-    clearTimeout(ordersDebounceTimer);
-    ordersDebounceTimer = setTimeout(() => reloadOrdersTable(), 300);
-}
-
-function rebindOrderDetailTriggers() {
-    if (!ordersBody || ordersBody._detailBound) return;
-    ordersBody._detailBound = true;
-    ordersBody.addEventListener('click', (event) => {
-        const button = event.target.closest('[data-order-detail]');
-        if (!button) return;
-        event.preventDefault();
-        openOrderDetail(button.dataset.id);
+// Order filters, search and paging
+const ordersFilter = { status: '', search: '', from: '', to: '' };
+let ordersDebounce = null;
+const applyOrderFilter = (changes, delay = 0) => {
+    Object.assign(ordersFilter, changes);
+    clearTimeout(ordersDebounce);
+    ordersDebounce = setTimeout(() => {
+        const query = new URLSearchParams(Object.entries(ordersFilter).filter(([, value]) => value));
+        loadOrders(`/admin/orders/table?${query}`);
+    }, delay);
+};
+document.querySelectorAll('[data-orders-status]').forEach((button) => button.addEventListener('click', () => {
+    document.querySelectorAll('[data-orders-status]').forEach((item) => {
+        item.classList.toggle('active', item === button);
+        item.setAttribute('aria-pressed', String(item === button));
     });
-}
-
-// Filter event listeners
-if (ordersStatusFilter) {
-    ordersStatusFilter.addEventListener('change', debouncedReloadOrders);
-}
-if (ordersSearch) {
-    ordersSearch.addEventListener('input', debouncedReloadOrders);
-}
-if (ordersFrom) {
-    ordersFrom.addEventListener('change', debouncedReloadOrders);
-}
-if (ordersTo) {
-    ordersTo.addEventListener('change', debouncedReloadOrders);
-}
-if (ordersRefresh) {
-    ordersRefresh.addEventListener('click', () => reloadOrdersTable());
-}
-
-// Pagination: delegate clicks on pagination links in orders-body
-if (ordersBody) {
-    ordersBody.addEventListener('click', (event) => {
-        const link = event.target.closest('.pagination a[href]');
-        if (!link) return;
-        event.preventDefault();
-        const url = new URL(link.href, window.location.origin);
-        // Load the page via AJAX
-        fetch(url.pathname + url.search, { headers: { Accept: 'text/html' } })
-            .then(r => r.ok ? r.text() : Promise.reject())
-            .then(html => {
-                ordersBody.innerHTML = html;
-                rebindOrderDetailTriggers();
-            })
-            .catch(() => {
-                ordersBody.innerHTML = '<tr><td colspan="7" style="text-align:center; color: var(--muted);">Gagal memuat halaman.</td></tr>';
-            });
-    });
-    // Initial bind
-    rebindOrderDetailTriggers();
-}
-
-const recentOrdersBody = document.getElementById('recent-orders-body');
-if (recentOrdersBody) {
-    const loadRecentOrders = async () => {
-        try {
-            const response = await fetch('/admin/orders', { headers: { Accept: 'application/json' } });
-            if (!response.ok) throw new Error('failed');
-            const data = await response.json();
-            const orders = Array.isArray(data.orders) ? data.orders : [];
-            const live = document.getElementById('quick-orders-live');
-            if (live) live.textContent = `${data.count ?? orders.length} pesanan · diperbarui ${new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}`;
-
-            if (!orders.length) {
-                recentOrdersBody.innerHTML = '<tr><td colspan="4" style="text-align:center; color: var(--muted);">Belum ada pesanan.</td></tr>';
-                return;
-            }
-
-            recentOrdersBody.innerHTML = orders.map(order => `
-                <tr>
-                    <td><a href="#" class="order-code" data-order-detail data-id="${order.id}">${escapeHtml(order.code)}</a><br><span class="order-time">${escapeHtml(formatDateTime(order.created_at))}</span></td>
-                    <td class="order-customer"><strong>${escapeHtml(order.customer_name || '—')}</strong><small>${escapeHtml(order.phone || '')}</small></td>
-                    <td class="order-total">${formatRupiah(order.total)}</td>
-                    <td><span class="order-status status-${escapeHtml(order.status)}">${escapeHtml(order.status_label || order.status)}</span></td>
-                </tr>
-            `).join('');
-        } catch {
-            recentOrdersBody.innerHTML = '<tr><td colspan="4" style="text-align:center; color: var(--muted);">Gagal memuat pesanan terbaru.</td></tr>';
-        }
-    };
-    loadRecentOrders();
-    setInterval(loadRecentOrders, 30000);
-}
-
-const recentActivityBody = document.getElementById('recent-activity-body');
-if (recentActivityBody) {
-    const loadRecentActivity = async () => {
-        try {
-            const response = await fetch('/admin/activity-log', { headers: { Accept: 'application/json' } });
-            if (!response.ok) return;
-            const data = await response.json();
-            const logs = (data.logs || []).slice(0, 10);
-            recentActivityBody.innerHTML = logs.map(log => `
-                <tr>
-                    <td>${new Date(log.created_at).toLocaleString('id-ID')}</td>
-                    <td><code>${escapeHtml(log.action)}</code></td>
-                    <td>${escapeHtml(log.description || '—')}</td>
-                </tr>
-            `).join('');
-        } catch {
-            recentActivityBody.innerHTML = '<tr><td colspan="3" style="text-align:center; color: var(--muted);">Gagal memuat aktivitas.</td></tr>';
-        }
-    };
-    loadRecentActivity();
-    setInterval(loadRecentActivity, 60000);
-}
-
-const systemLogBody = document.getElementById('system-log-body');
-if (systemLogBody) {
-    let currentFilter = 'all';
-
-    const loadSystemLog = async (level = currentFilter) => {
-        try {
-            const url = level && level !== 'all' ? `/admin/system-log?level=${encodeURIComponent(level)}` : '/admin/system-log';
-            const response = await fetch(url, { headers: { Accept: 'application/json' } });
-            if (!response.ok) return;
-            const data = await response.json();
-            const events = Array.isArray(data.events) ? data.events.slice(0, 20) : [];
-
-            if (!events.length) {
-                systemLogBody.innerHTML = '<tr><td colspan="5" style="text-align:center; color: var(--muted);">Belum ada catatan sistem.</td></tr>';
-                return;
-            }
-
-            systemLogBody.innerHTML = events.map(evt => {
-                const date = new Date(evt.created_at).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'medium' });
-                const reqId = evt.request_id ? `<code>${escapeHtml(evt.request_id.slice(0, 8))}…</code>` : '—';
-                return `
-                    <tr>
-                        <td>${date}</td>
-                        <td><span class="order-status status-${escapeHtml(evt.level)}">${escapeHtml(evt.level)}</span></td>
-                        <td><code>${escapeHtml(evt.event)}</code></td>
-                        <td>${escapeHtml(evt.message || '—')}</td>
-                        <td>${reqId}</td>
-                    </tr>
-                `;
-            }).join('');
-        } catch {
-            systemLogBody.innerHTML = '<tr><td colspan="5" style="text-align:center; color: var(--muted);">Gagal memuat log sistem.</td></tr>';
-        }
-    };
-
-    document.querySelectorAll('#system-log-filters [data-level]').forEach(btn => {
-        btn.addEventListener('click', () => {
-            currentFilter = btn.dataset.level;
-            document.querySelectorAll('#system-log-filters [data-level]').forEach(b => b.classList.remove('button-primary'));
-            btn.classList.add('button-primary');
-            loadSystemLog(currentFilter);
-        });
-    });
-
-    loadSystemLog();
-    setInterval(() => loadSystemLog(currentFilter), 30000);
-}
+    applyOrderFilter({ status: button.dataset.ordersStatus });
+}));
+document.getElementById('orders-search')?.addEventListener('input', (event) => applyOrderFilter({ search: event.target.value.trim() }, 300));
+['from', 'to'].forEach((key) => document.getElementById(`orders-${key}`)?.addEventListener('change', (event) => applyOrderFilter({ [key]: event.target.value })));
+ordersBody?.addEventListener('click', (event) => {
+    const link = event.target.closest('.pagination a[href]');
+    if (!link) return;
+    event.preventDefault();
+    const url = new URL(link.href, window.location.origin);
+    loadOrders(url.pathname + url.search);
+});
 
 // =============================================================================
 // CATEGORIES TAB FUNCTIONALITY

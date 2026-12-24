@@ -11,10 +11,9 @@ class EventLogTest extends TestCase
 
     public function test_backup_records_event_log_entry(): void
     {
-        config(['admin.email' => 'pengelola@example.test']);
-        $user = $this->admin();
+        $user = $this->platformAdmin();
 
-        $this->actingAs($user, 'admin')->post('/admin/backups/now')->assertStatus(200);
+        $this->actingAs($user, 'admin')->post('/platform/system/backups')->assertSessionHas('success');
 
         $this->assertDatabaseHas('event_logs', [
             'event' => 'backup.completed',

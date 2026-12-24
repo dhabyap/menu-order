@@ -2,14 +2,10 @@
 
 namespace App\Console\Commands;
 
-use App\Models\Admin;
-use App\Models\Store;
-use App\Support\CurrentStore;
+use App\Services\StoreProvisioner;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 
 class CreateStore extends Command
 {
@@ -21,7 +17,7 @@ class CreateStore extends Command
 
     protected $description = 'Buat toko baru beserta akun adminnya. Password dibuat acak dan ditampilkan sekali.';
 
-    public function handle(): int
+    public function handle(StoreProvisioner $provisioner): int
     {
         $data = [
             'slug' => $this->argument('slug'),
@@ -30,19 +26,7 @@ class CreateStore extends Command
             'whatsapp' => $this->option('whatsapp'),
         ];
 
-        $validator = Validator::make($data, [
-            'slug' => ['required', 'max:60', 'regex:/^'.Store::SLUG_PATTERN.'$/D', Rule::notIn(Store::RESERVED_SLUGS), 'unique:stores,slug'],
-            'name' => ['required', 'max:120'],
-            'email' => ['required', 'email', 'max:255', 'unique:admins,email'],
-            'whatsapp' => ['nullable', 'regex:/^62[1-9][0-9]{7,12}$/D'],
-        ], [
-            'slug.regex' => 'Alamat toko hanya boleh huruf kecil, angka, dan tanda hubung.',
-            'slug.not_in' => 'Alamat toko ini dipakai oleh sistem.',
-            'slug.unique' => 'Alamat toko ini sudah dipakai.',
-            'email.email' => 'Email tidak valid.',
-            'email.unique' => 'Email ini sudah dipakai admin lain.',
-            'whatsapp.regex' => 'Nomor WhatsApp ditulis seperti 6281234567890.',
-        ]);
+        $validator = Validator::make($data, StoreProvisioner::rules(), StoreProvisioner::messages());
 
         if ($validator->fails()) {
             array_map($this->error(...), $validator->errors()->all());
@@ -50,18 +34,7 @@ class CreateStore extends Command
             return self::FAILURE;
         }
 
-        $password = Str::password(16, symbols: false);
-
-        $store = DB::transaction(function () use ($data, $password) {
-            $store = Store::create(['slug' => $data['slug'], 'name' => $data['name'], 'active' => true]);
-            Admin::create(['store_id' => $store->id, 'email' => $data['email'], 'password' => $password]);
-
-            CurrentStore::set($store);
-            CurrentStore::putSetting('store_name', $data['name']);
-            CurrentStore::putSetting('whatsapp', $data['whatsapp'] ?? '');
-
-            return $store;
-        });
+        [$store, $password] = $provisioner->create($data);
 
         $this->info("Toko \"{$store->name}\" siap.");
         $this->line('Alamat toko : '.$store->url());

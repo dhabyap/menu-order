@@ -4,14 +4,12 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
     <title>Masuk Pengelola</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('assets/admin/login.css') }}">
+    <link rel="stylesheet" href="/css/fonts.css">
+    <link rel="stylesheet" href="/assets/admin/login.css?v={{ @filemtime(public_path('assets/admin/login.css')) }}">
 </head>
 <body>
     <header class="page-top">
-        <span class="brand"><span class="mark">T</span><span>Kelola Toko<small>Dashboard pengelola</small></span></span>
+        <a class="brand" href="{{ route('landing') }}"><span class="mark">{{ mb_substr(config('platform.name'), 0, 1) }}</span><span>{{ config('platform.name') }}</span></a>
     </header>
 
     <main class="login-area">
@@ -19,7 +17,7 @@
             <section class="welcome-panel" aria-label="Selamat datang">
                 <div class="welcome-kicker"><span>✿</span> Ruang pengelola</div>
                 <div class="welcome-copy">
-                    <h1>Kelola toko, sepenuh hati.</h1>
+                    <h1>Kelola tokomu dari sini.</h1>
                     <p>Masuk untuk mengelola menu, meninjau pesanan, dan memperbarui informasi tokomu.</p>
                 </div>
                 <div class="welcome-note"><span>✓</span> Dashboard khusus pengelola toko</div>
@@ -52,6 +50,6 @@
             </section>
         </div>
     </main>
-    <footer class="page-bottom">Kelola Toko · Menu dan pemesanan</footer>
+    <footer class="page-bottom">{{ config('platform.name') }}</footer>
 </body>
 </html>

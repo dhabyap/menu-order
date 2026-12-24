@@ -7,7 +7,7 @@
                 <th>Kategori</th>
                 <th>Harga</th>
                 <th>Ketersediaan</th>
-                <th>Rekomendasi</th>
+                <th>Andalan</th>
                 <th class="menu-actions-heading">Tindakan</th>
             </tr>
         </thead>
@@ -27,7 +27,7 @@
                 <td><span class="menu-status {{ $product->available ? 'is-available' : 'is-unavailable' }}"><span aria-hidden="true"></span>{{ $product->available ? 'Tersedia' : 'Habis' }}</span></td>
                 <td>
                     @if($product->is_recommended)
-                        <span class="recommendation-pill"><span aria-hidden="true">✦</span> Rekomendasi</span>
+                        <span class="recommendation-pill" title="Rekomendasi"><span aria-hidden="true">✦</span> Rekomendasi</span>
                     @else
                         <span class="recommendation-empty">—</span>
                     @endif

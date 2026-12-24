@@ -64,6 +64,23 @@ class WhatsAppLinkService
     }
 
     /**
+     * Opens a chat with the customer of a stored order, or null when the
+     * saved phone number cannot be a WhatsApp number.
+     */
+    public function customerUrl(object $order): ?string
+    {
+        $digits = preg_replace('/\D/', '', (string) $order->phone) ?? '';
+        if (str_starts_with($digits, '0')) {
+            $digits = '62'.substr($digits, 1);
+        }
+        if (strlen($digits) < 10 || strlen($digits) > 15) {
+            return null;
+        }
+
+        return $this->url($digits, "Halo {$order->customer_name}, ini {$this->storeName()}. Soal pesananmu #{$order->code}: ");
+    }
+
+    /**
      * Order summary formatted for WhatsApp.
      *
      * @param  array<string, mixed>  $order

@@ -1,0 +1,97 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Admin;
+use App\Models\Store;
+use App\Support\CurrentStore;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+
+/**
+ * Creates stores and their admin accounts, for the panel and the command line.
+ */
+class StoreProvisioner
+{
+    /** @return array<string, array<int, mixed>> */
+    public static function rules(): array
+    {
+        return [
+            'slug' => self::slugRules(),
+            'name' => ['required', 'string', 'max:120'],
+            'email' => self::emailRules(),
+            'whatsapp' => ['nullable', 'regex:/^62[1-9][0-9]{7,12}$/D'],
+        ];
+    }
+
+    /** @return array<int, mixed> */
+    public static function slugRules(?Store $ignore = null): array
+    {
+        return ['required', 'string', 'max:60', 'regex:/^'.Store::SLUG_PATTERN.'$/D', Rule::notIn(Store::RESERVED_SLUGS), Rule::unique('stores', 'slug')->ignore($ignore?->id)];
+    }
+
+    /** @return array<int, mixed> */
+    public static function emailRules(): array
+    {
+        return ['required', 'email', 'max:255', Rule::unique('admins', 'email')];
+    }
+
+    /** @return array<string, string> */
+    public static function messages(): array
+    {
+        return [
+            'slug.required' => 'Alamat toko wajib diisi.',
+            'slug.regex' => 'Alamat toko hanya boleh huruf kecil, angka, dan tanda hubung.',
+            'slug.not_in' => 'Alamat toko ini dipakai oleh sistem.',
+            'slug.unique' => 'Alamat toko ini sudah dipakai.',
+            'name.required' => 'Nama toko wajib diisi.',
+            'email.required' => 'Email admin wajib diisi.',
+            'email.email' => 'Email tidak valid.',
+            'email.unique' => 'Email ini sudah dipakai admin lain.',
+            'whatsapp.regex' => 'Nomor WhatsApp ditulis seperti 6281234567890.',
+        ];
+    }
+
+    /**
+     * @param  array{slug: string, name: string, email: string, whatsapp?: ?string}  $data
+     * @return array{0: Store, 1: string} the store and the admin's password
+     */
+    public function create(array $data): array
+    {
+        return DB::transaction(function () use ($data) {
+            $store = Store::create(['slug' => $data['slug'], 'name' => $data['name'], 'active' => true]);
+            $password = $this->addAdmin($store, $data['email']);
+
+            $previous = CurrentStore::check();
+            CurrentStore::set($store);
+            CurrentStore::putSetting('store_name', $data['name']);
+            CurrentStore::putSetting('whatsapp', $data['whatsapp'] ?? '');
+            CurrentStore::set($previous);
+
+            return [$store, $password];
+        });
+    }
+
+    public function addAdmin(Store $store, string $email): string
+    {
+        $password = $this->newPassword();
+        Admin::create(['store_id' => $store->id, 'email' => $email, 'password' => $password]);
+
+        return $password;
+    }
+
+    public function resetPassword(Admin $admin): string
+    {
+        $password = $this->newPassword();
+        // A new remember token signs out devices that used "ingat saya".
+        $admin->forceFill(['password' => $password, 'remember_token' => Str::random(60)])->save();
+
+        return $password;
+    }
+
+    private function newPassword(): string
+    {
+        return Str::password(16, symbols: false);
+    }
+}

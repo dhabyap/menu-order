@@ -31,13 +31,15 @@ The dashboard lets the administrator change the WhatsApp number and delivery fee
 
 ## Stores
 
-Every store lives at `/{slug}` with its own catalogue, orders, settings, theme and admins. There is no public sign-up; create a store and its admin from the server:
+Every store lives at `/{slug}` with its own catalogue, orders, settings, theme and admins. The front page (`/`) lists the active stores and takes applications from new ones. Applications create nothing by themselves: a platform admin turns them into a store in `/platform`, or from the server:
 
 ```bash
 php artisan store:create kopi-senja "Kopi Senja" pemilik@example.com --whatsapp=6281234567890
 php artisan store:reset-password pemilik@example.com
 ```
 
-Both commands print a random password once. All admins sign in at `/admin/login` and land in their own store. Addresses without a slug (`/`, `/track/...`, `/api/...`) lead to the default store: the first one, or `STORE_DEFAULT_SLUG`.
+Both commands print a random password once. All admins sign in at `/admin/login`. Store admins land in their own store; platform admins (`admins.is_platform`) land in `/platform`, where they create stores, manage store admins, open any store's dashboard and download backups. The account in `ADMIN_EMAIL` / `ADMIN_PASSWORD` is a platform admin. The platform's name is `PLATFORM_NAME`.
 
-The migration `2026_12_23_000001_add_stores` assigns existing data to the first store, named after the saved store name. Back up the database before running it.
+Addresses without a slug (`/track/...`, `/api/...`) lead to the default store: the first one, or `STORE_DEFAULT_SLUG`.
+
+The migration `2026_12_23_000001_add_stores` assigns existing data to the first store, named after the saved store name. `2026_12_24_000001_add_platform_admins` turns the oldest admin into the platform admin, and `2026_12_24_000002_set_up_chagow` adds a store admin and theme when the first store is `chagow`. Back up the database before running them.

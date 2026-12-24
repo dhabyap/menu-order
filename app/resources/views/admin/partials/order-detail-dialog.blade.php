@@ -18,7 +18,8 @@
                 <dt>Catatan</dt><dd id="order-detail-note">—</dd>
                 <dt>Dibuat</dt><dd id="order-detail-created">—</dd>
                 <dt>Diperbarui</dt><dd id="order-detail-updated">—</dd>
-                <dt>Status</dt><dd id="order-detail-status">—</dd>
+                <dt>Status</dt><dd><span id="order-detail-status">—</span></dd>
+                <dt class="detail-reason" hidden>Alasan batal</dt><dd class="detail-reason" id="order-detail-reason" hidden>—</dd>
             </dl>
             <div class="table-scroll">
                 <table class="order-detail-items">
@@ -31,6 +32,12 @@
                 <div id="order-detail-fee-row"><span id="order-detail-fee-label">Ongkir</span><strong id="order-detail-fee">—</strong></div>
                 <div class="grand"><span>Total</span><strong id="order-detail-total">—</strong></div>
             </div>
+            <form class="cancel-form" id="cancel-form" hidden>
+                <label for="cancel-reason">Kenapa pesanan ini dibatalkan?</label>
+                <textarea id="cancel-reason" rows="2" minlength="{{ \App\Support\OrderStatus::CANCEL_REASON_MIN }}" maxlength="250" required placeholder="Contoh: bahan habis, pelanggan sudah dikabari"></textarea>
+                <div><button class="button button-soft" type="button" id="cancel-back">Kembali</button><button class="button button-danger-solid" type="submit">Batalkan pesanan</button></div>
+            </form>
+            <div class="detail-actions" id="detail-actions"></div>
         </div>
     </div>
 </dialog>

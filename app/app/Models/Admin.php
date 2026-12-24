@@ -20,6 +20,7 @@ class Admin extends Authenticatable
 
     protected $fillable = [
         'store_id',
+        'is_platform',
         'email',
         'password',
         'last_login_at',
@@ -34,6 +35,7 @@ class Admin extends Authenticatable
     protected $casts = [
         'password' => 'hashed',
         'last_login_at' => 'datetime',
+        'is_platform' => 'boolean',
     ];
 
     public function store(): BelongsTo
@@ -42,12 +44,10 @@ class Admin extends Authenticatable
     }
 
     /**
-     * The operator of the whole platform is the account named in ADMIN_EMAIL.
+     * Runs the whole platform instead of a single store.
      */
     public function isPlatformAdmin(): bool
     {
-        $operator = (string) config('admin.email');
-
-        return $operator !== '' && strcasecmp($operator, $this->email) === 0;
+        return (bool) $this->is_platform;
     }
 }

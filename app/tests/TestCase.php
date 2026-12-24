@@ -29,4 +29,9 @@ abstract class TestCase extends BaseTestCase
     {
         return Admin::firstOrCreate(['email' => $email], ['store_id' => $storeId, 'password' => 'rahasia-sekali']);
     }
+
+    protected function platformAdmin(): Admin
+    {
+        return Admin::firstOrCreate(['email' => 'platform@example.test'], ['is_platform' => true, 'password' => 'rahasia-sekali']);
+    }
 }

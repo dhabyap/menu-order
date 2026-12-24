@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Models\ActivityLog;
 use App\Services\EventLogger;
 use App\Support\CurrentStore;
+use App\Support\OrderStatus;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -19,7 +20,6 @@ class LogAdminActivity
         'admin.products.reorder' => 'Mengurutkan ulang menu',
         'admin.orders.update' => 'Mengubah status pesanan',
         'admin.settings.update' => 'Mengubah pengaturan toko',
-        'admin.backups.now' => 'Membuat backup database',
     ];
 
     /**
@@ -28,7 +28,6 @@ class LogAdminActivity
      */
     private const AUDITED_GET_EVENTS = [
         'admin.orders.export' => 'data.exported',
-        'admin.backups.download' => 'admin.backup_downloaded',
         'admin.orders.show' => 'admin.order_viewed',
     ];
 
@@ -116,15 +115,13 @@ class LogAdminActivity
                 $id = $request->route('id');
                 $status = $request->input('status');
 
-                return $base.": pesanan #{$id} → {$status}";
+                return $base.': pesanan #'.$id.' → '.OrderStatus::label((string) $status);
             case 'admin.settings.update':
                 $name = $request->input('store_name');
 
                 return $name ? "Mengubah pengaturan toko: {$name}" : 'Mengubah pengaturan toko';
             case 'admin.orders.export':
                 return 'Mengunduh daftar pesanan (CSV)';
-            case 'admin.backups.download':
-                return 'Mengunduh backup: '.$request->route('filename');
             case 'admin.orders.show':
                 return 'Melihat detail pesanan #'.$request->route('id');
             default:

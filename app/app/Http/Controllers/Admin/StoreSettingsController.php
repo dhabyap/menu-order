@@ -59,6 +59,8 @@ class StoreSettingsController extends Controller
             CurrentStore::putSetting($key, $value);
         }
 
+        CurrentStore::get()->update(['name' => $data['store_name']]);
+
         if ($newLogo) {
             CurrentStore::putSetting('logo_path', $newLogo);
         } elseif ($request->boolean('remove_logo')) {

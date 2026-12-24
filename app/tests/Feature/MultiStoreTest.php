@@ -91,7 +91,6 @@ class MultiStoreTest extends TestCase
     {
         $token = $this->order('/kopi-senja', "produk-{$this->other->id}")->json('tracking_token');
 
-        $this->get('/?tema=butik')->assertRedirect(url('/toko?tema=butik'));
         $this->get('/track')->assertRedirect(url('/toko/track'));
         $this->get("/track/{$token}")->assertRedirect(url("/kopi-senja/track/{$token}"));
         $this->get("/checkout/success/{$token}")->assertRedirect(url("/kopi-senja/checkout/success/{$token}"));
@@ -182,18 +181,13 @@ class MultiStoreTest extends TestCase
 
     public function test_logs_and_backups_do_not_cross_stores(): void
     {
-        config(['admin.email' => 'operator@example.test']);
         $this->actingAs($this->admin(1, 'operator@example.test'), 'admin')->postJson('/admin/categories', ['name' => 'Rahasia'])->assertCreated();
-        $this->getJson('/admin/backups')->assertOk();
-        $this->get('/admin')->assertSee('id="backup-now"', false);
 
         $this->actingAs($this->admin($this->other->id), 'admin');
         $this->getJson('/admin/activity-log')->assertJsonCount(0, 'logs');
         $this->assertStringNotContainsString('operator@', $this->getJson('/admin/system-log')->getContent());
-        $this->getJson('/admin/backups')->assertForbidden();
-        $this->postJson('/admin/backups/now')->assertForbidden();
-        $this->get('/admin/backups/download/x.sql')->assertForbidden();
-        $this->get('/admin')->assertDontSee('id="backup-now"', false);
+        $this->postJson('/platform/system/backups')->assertForbidden();
+        $this->get('/platform/system/backups/x.sql')->assertForbidden();
     }
 
     public function test_command_creates_a_working_store_account(): void

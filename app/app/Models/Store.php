@@ -13,6 +13,7 @@ class Store extends Model
     public const RESERVED_SLUGS = [
         'admin', 'api', 'track', 'checkout', 'storage', 'assets', 'css', 'fonts', 'js', 'images', 'img',
         'login', 'logout', 'register', 'daftar', 'masuk', 'dashboard', 'sanctum', 'public', 'www',
+        'platform', 'akun', 'harga', 'bantuan', 'tentang', 'demo',
     ];
 
     public const SLUG_PATTERN = '[a-z0-9]+(?:-[a-z0-9]+)*';

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AccountController;
 use App\Http\Controllers\Admin\AuthController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\DashboardController;
@@ -8,8 +9,10 @@ use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\StoreSettingsController;
 use App\Http\Controllers\Api\OrderLookupController;
 use App\Http\Controllers\CheckoutSuccessController;
+use App\Http\Controllers\LandingController;
+use App\Http\Controllers\Platform\StoreController as PlatformStoreController;
+use App\Http\Controllers\Platform\SystemController;
 use App\Models\Store;
-use App\Services\EventLogger;
 use App\Support\CurrentStore;
 use App\Support\LegacyStoreRedirect;
 use Illuminate\Http\Request;
@@ -26,9 +29,11 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
+Route::get('/', [LandingController::class, 'index'])->name('landing');
+Route::post('/daftar', [LandingController::class, 'apply'])->middleware('throttle:5,1')->name('landing.apply');
+
 // Addresses from before multi-store. Tracking links already sent over WhatsApp
 // must keep working, so they are forwarded to the store that owns the order.
-Route::get('/', fn (Request $request) => LegacyStoreRedirect::to($request, ''));
 Route::get('/track', fn (Request $request) => LegacyStoreRedirect::to($request, '/track'));
 Route::get('/track/{token}', fn (Request $request, string $token) => LegacyStoreRedirect::toOrder($request, '/track/', $token))
     ->middleware('throttle:30,1');
@@ -39,33 +44,31 @@ Route::get('/admin/login', [AuthController::class, 'showLoginForm'])->name('admi
 Route::post('/admin/login', [AuthController::class, 'login'])->middleware('throttle:5,1')->name('admin.login.post');
 Route::post('/admin/logout', [AuthController::class, 'logout'])->name('admin.logout');
 
+Route::put('/admin/account', [AccountController::class, 'update'])->middleware(['auth:admin', 'throttle:10,1'])->name('admin.account.update');
+
+Route::middleware(['auth:admin', 'platform.admin'])->prefix('platform')->name('platform.')->group(function () {
+    Route::get('/', [PlatformStoreController::class, 'index'])->name('index');
+    Route::post('/stores', [PlatformStoreController::class, 'store'])->name('stores.store');
+    Route::get('/stores/{store:id}', [PlatformStoreController::class, 'show'])->whereNumber('store')->name('stores.show');
+    Route::put('/stores/{store:id}', [PlatformStoreController::class, 'update'])->whereNumber('store')->name('stores.update');
+    Route::post('/stores/{store:id}/open', [PlatformStoreController::class, 'open'])->whereNumber('store')->name('stores.open');
+    Route::post('/stores/{store:id}/admins', [PlatformStoreController::class, 'addAdmin'])->whereNumber('store')->name('admins.store');
+    Route::post('/stores/{store:id}/admins/{admin}/password', [PlatformStoreController::class, 'resetPassword'])->whereNumber(['store', 'admin'])->name('admins.password');
+    Route::delete('/stores/{store:id}/admins/{admin}', [PlatformStoreController::class, 'removeAdmin'])->whereNumber(['store', 'admin'])->name('admins.destroy');
+    Route::post('/applications/{application}/dismiss', [PlatformStoreController::class, 'dismissApplication'])->whereNumber('application')->name('applications.dismiss');
+    Route::get('/system', [SystemController::class, 'index'])->name('system');
+    Route::post('/system/backups', [SystemController::class, 'backup'])->middleware('throttle:6,1')->name('backups.store');
+    Route::get('/system/backups/{filename}', [SystemController::class, 'download'])->where('filename', '[A-Za-z0-9_\-]+\.sql')->name('backups.download');
+});
+
 Route::middleware(['auth:admin', 'admin.store', 'log.activity'])->prefix('admin')->group(function () {
     Route::get('/', [DashboardController::class, 'index']);
     Route::post('/settings', [StoreSettingsController::class, 'update'])->name('admin.settings.update');
 
+    Route::get('/overview', [DashboardController::class, 'overview'])->name('admin.overview');
     Route::get('/orders', [OrderController::class, 'index'])->name('admin.orders.index');
     Route::get('/orders/table', [OrderController::class, 'table'])->name('admin.orders.table');
     Route::get('/orders/export', [OrderController::class, 'export'])->name('admin.orders.export');
-    Route::get('/backups', [App\Http\Controllers\Admin\BackupController::class, 'index'])->middleware('platform.admin')->name('admin.backups.index');
-    Route::post('/backups/now', function () {
-        $exitCode = \Artisan::call(\App\Console\Commands\BackupDatabase::class);
-
-        if ($exitCode !== 0) {
-            EventLogger::fail('backup.failed', [
-                'trigger' => 'web',
-                'exit_code' => $exitCode,
-                'user' => auth('admin')->check() ? auth('admin')->user()->email : null,
-            ]);
-            return response()->json([], 500);
-        }
-
-        EventLogger::success('backup.completed', [
-            'trigger' => 'web',
-            'filename' => 'unknown (Artisan exit 0)',
-        ]);
-        return response()->json(['message' => 'Backup selesai.']);
-    })->middleware('platform.admin')->name('admin.backups.now');
-    Route::get('/backups/download/{filename}', [App\Http\Controllers\Admin\BackupController::class, 'download'])->middleware('platform.admin')->name('admin.backups.download');
     Route::get('/orders/{id}', [OrderController::class, 'show'])->whereNumber('id')->name('admin.orders.show');
     Route::patch('/orders/{id}/status', [OrderController::class, 'update'])->whereNumber('id')->name('admin.orders.update');
 

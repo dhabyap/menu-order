@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Category;
+use App\Services\StoreOverview;
 use App\Support\CurrentStore;
 use Illuminate\Http\Request;
 
@@ -12,11 +13,8 @@ use Illuminate\Http\Request;
  */
 class DashboardController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request, StoreOverview $overview)
     {
-        // Stats are computed in SQL to avoid loading all orders into memory.
-        $stats = $this->getStats();
-
         // Orders: server-side pagination + filters
         $orders = $this->getFilteredOrders($request);
 
@@ -34,45 +32,17 @@ class DashboardController extends Controller
             'products' => $products,
             'orders' => $orders,
             'categories' => $categories,
-            'available' => $products->where('available', 1)->count(),
-            'unavailable' => $products->where('available', 0)->count(),
-            'revenue' => $stats['revenue'],
             'settings' => $settings,
-            // Legacy pass-through so existing partials that read $stats still resolve
-            'stats' => $stats,
+            'overview' => $overview->data(),
         ]);
     }
 
     /**
-     * Returns the paginated, filtered orders for the "Pesanan" tab.
-     * Endpoint: GET /admin/orders/table?page=1&status=...&from=...&to=...&search=...
+     * The first tab on its own, fetched again whenever orders change.
      */
-    public function ordersTable(Request $request)
+    public function overview(StoreOverview $overview)
     {
-        $orders = $this->getFilteredOrders($request);
-        return view('admin.partials.orders-rows', ['orders' => $orders])->render();
-    }
-
-    /**
-     * Returns summary stats computed entirely in SQL.
-     */
-    private function getStats(): array
-    {
-        return [
-            'total_orders' => CurrentStore::table('orders')->count(),
-            'revenue' => CurrentStore::table('orders')
-                ->where('status', '!=', 'cancelled')
-                ->sum('total'),
-            'pending' => CurrentStore::table('orders')
-                ->where('status', 'pending')
-                ->count(),
-            'processing' => CurrentStore::table('orders')
-                ->where('status', 'processing')
-                ->count(),
-            'completed' => CurrentStore::table('orders')
-                ->where('status', 'completed')
-                ->count(),
-        ];
+        return response()->view('admin.partials.overview', ['overview' => $overview->data()]);
     }
 
     /**

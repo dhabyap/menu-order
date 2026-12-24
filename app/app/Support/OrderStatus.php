@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use Illuminate\Support\Carbon;
+
 /**
  * Single source of truth for customer order statuses.
  */
@@ -60,6 +62,47 @@ class OrderStatus
         self::COMPLETED => [],
         self::CANCELLED => [],
     ];
+
+    /**
+     * The usual next step, as offered by the dashboard's buttons.
+     *
+     * @var array<string, array{status: string, action: string}>
+     */
+    public const NEXT = [
+        self::PENDING => ['status' => self::PROCESSING, 'action' => 'Proses'],
+        self::PROCESSING => ['status' => self::COMPLETED, 'action' => 'Selesaikan'],
+    ];
+
+    /**
+     * One line with the ordered items, from the stored JSON.
+     */
+    public static function itemsSummary(mixed $items): string
+    {
+        $items = is_string($items) ? json_decode($items, true) : $items;
+
+        return collect(is_array($items) ? $items : [])
+            ->map(fn ($item) => ($item['quantity'] ?? 1).'× '.($item['name'] ?? 'Menu'))
+            ->implode(', ') ?: '—';
+    }
+
+    /**
+     * Short local time: "Hari ini 10.24", "Kemarin 21.05" or "3 Des 10.24".
+     */
+    public static function time(mixed $value): string
+    {
+        if (! $value) {
+            return '—';
+        }
+
+        $time = Carbon::parse($value)->locale('id');
+        $day = match (true) {
+            $time->isToday() => 'Hari ini',
+            $time->isYesterday() => 'Kemarin',
+            default => $time->translatedFormat($time->isCurrentYear() ? 'j M' : 'j M Y'),
+        };
+
+        return $day.' '.$time->format('H.i');
+    }
 
     /**
      * Check whether one status may legally move to another.

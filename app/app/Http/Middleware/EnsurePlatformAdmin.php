@@ -7,7 +7,7 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Database backups contain every store, so only the operator may touch them.
+ * The platform panel shows every store, so store admins must not reach it.
  */
 class EnsurePlatformAdmin
 {

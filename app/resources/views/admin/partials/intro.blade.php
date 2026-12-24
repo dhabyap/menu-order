@@ -1,11 +1,3 @@
-        <div class="intro">
-            <div>
-                <div class="eyebrow"><span>✿</span> Panel pengelola</div>
-                <h1>Dashboard Pengelola</h1>
-                <p>Halo! Kelola menu, pesanan, dan informasi toko {{ $storeName }}.</p>
-            </div>
-        </div>
-
         @if(session('success'))
             <div id="flash-success" data-message="{{ session('success') }}" hidden></div>
         @endif

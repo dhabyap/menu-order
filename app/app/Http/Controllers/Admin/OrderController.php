@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Services\EventLogger;
+use App\Services\StoreOverview;
+use App\Services\WhatsAppLinkService;
 use App\Support\CurrentStore;
 use App\Support\OrderStatus;
 use Illuminate\Http\Request;
@@ -17,7 +19,7 @@ class OrderController extends Controller
     /**
      * Lightweight polling payload for the dashboard.
      */
-    public function index()
+    public function index(StoreOverview $overview)
     {
         $orders = CurrentStore::table('orders');
 
@@ -42,6 +44,7 @@ class OrderController extends Controller
             'count' => (clone $orders)->count(),
             'latest_id' => (clone $orders)->max('id'),
             'revenue' => (clone $orders)->where('status', '!=', OrderStatus::CANCELLED)->sum('total'),
+            'counts' => $overview->statusCounts(),
             'orders' => $recent,
         ]);
     }
@@ -104,6 +107,10 @@ class OrderController extends Controller
             'total' => (int) $order->total,
             'status' => $order->status,
             'status_label' => OrderStatus::label($order->status),
+            'status_reason' => $order->status_reason ?? null,
+            'next' => OrderStatus::NEXT[$order->status] ?? null,
+            'can_cancel' => OrderStatus::canTransition($order->status, OrderStatus::CANCELLED),
+            'chat_url' => app(WhatsAppLinkService::class)->customerUrl($order),
             'items' => is_array($items) ? $items : [],
             'created_at' => $order->created_at,
             'updated_at' => $order->updated_at,

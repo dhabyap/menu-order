@@ -43,7 +43,7 @@ class AdminAuthService
             return false;
         }
 
-        if (! Hash::check($password, $admin->password) || ! $admin->store?->active) {
+        if (! Hash::check($password, $admin->password) || ! ($admin->isPlatformAdmin() || $admin->store?->active)) {
             return false;
         }
 
@@ -79,7 +79,7 @@ class AdminAuthService
         $admin = Admin::where('email', $expectedEmail)->first();
         if (! $admin) {
             $admin = Admin::create([
-                'store_id' => Store::default()->id,
+                'is_platform' => true,
                 'email' => $expectedEmail,
                 'password' => $expectedPassword,
             ]);

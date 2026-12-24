@@ -5,6 +5,7 @@
             <div class="settings-content">
                 <form method="post" action="{{ route('admin.settings.update') }}" enctype="multipart/form-data">
                     @csrf
+                    <input type="hidden" name="_store" value="{{ \App\Support\CurrentStore::id() }}">
                     <div class="form-grid">
                         <div class="field full"><label for="store-logo">Logo toko</label><div class="image-upload"><span class="image-preview" id="store-logo-preview" aria-label="Pratinjau logo toko">@if($logoUrl)<img src="{{ $logoUrl }}" alt="Pratinjau logo toko">@else✿@endif</span><span><input id="store-logo" name="logo" type="file" accept="image/jpeg,image/png,image/webp"><span class="field-hint">JPEG, PNG, atau WebP · maksimal 5 MB dan 4000 × 4000 piksel. Gambar dikompresi otomatis.</span><label><input type="checkbox" name="remove_logo" value="1"> Hapus logo saat ini</label></span></div></div>
                         <div class="field"><label for="store-name">Nama toko</label><input id="store-name" name="store_name" required maxlength="120" value="{{ old('store_name', $settings['store_name'] ?? 'Toko') }}"></div>
@@ -21,10 +22,10 @@
                         <div class="field full">
                             <label>Lokasi toko (untuk hitung ongkir)</label>
                             <p class="field-hint">
-                                <a href="https://maps.google.com/?q={{ urlencode($settings['store_latitude'] ?? -6.8819220) }},{{ urlencode($settings['store_longitude'] ?? 107.5928889) }}" target="_blank" rel="noopener">Lihat di Google Maps</a>
+                                @if(! empty($settings['store_latitude']) && ! empty($settings['store_longitude']))<a href="https://maps.google.com/?q={{ urlencode($settings['store_latitude']) }},{{ urlencode($settings['store_longitude']) }}" target="_blank" rel="noopener">Lihat di Google Maps</a>@else Klik kanan titik toko di Google Maps, lalu salin angkanya ke sini. @endif
                             </p>
-                            <div class="field"><label for="store-latitude">Latitude</label><input id="store-latitude" name="store_latitude" type="number" step="any" value="{{ $settings['store_latitude'] ?? -6.8819220 }}"></div>
-                            <div class="field"><label for="store-longitude">Longitude</label><input id="store-longitude" name="store_longitude" type="number" step="any" value="{{ $settings['store_longitude'] ?? 107.5928889 }}"></div>
+                            <div class="field"><label for="store-latitude">Latitude</label><input id="store-latitude" name="store_latitude" type="number" step="any" value="{{ old('store_latitude', $settings['store_latitude'] ?? '') }}"></div>
+                            <div class="field"><label for="store-longitude">Longitude</label><input id="store-longitude" name="store_longitude" type="number" step="any" value="{{ old('store_longitude', $settings['store_longitude'] ?? '') }}"></div>
                         </div>
                         <div class="field full"><label for="store-address-input">Alamat lengkap toko</label><input id="store-address-input" name="store_address" maxlength="500" value="{{ old('store_address', $settings['store_address'] ?? '') }}" placeholder="Jl. Contoh No. 1, Kel. Contoh, Kec. Contoh, Kota"></div>
                         <input type="hidden" name="delivery_included_km" value="{{ old('delivery_included_km', $settings['delivery_included_km'] ?? 0) }}">
@@ -34,24 +35,9 @@
                         <div class="field full"><label for="marketing-badges">Informasi singkat</label><textarea id="marketing-badges" name="marketing_badges" maxlength="1000" placeholder="Jam buka, area layanan, atau informasi toko">{{ old('marketing_badges', $settings['marketing_badges'] ?? '') }}</textarea><span class="field-hint">Satu informasi per baris.</span></div>
                     </div>
 
-                    @if(auth('admin')->user()->isPlatformAdmin())
-                    <div class="panel-heading" style="margin-top: 24px;">
-                        <div>
-                            <h2>Backup Database</h2>
-                            <p>Salinan berisi data semua toko. Hanya terlihat oleh pengelola platform.</p>
-                        </div>
-                    </div>
-                    <div class="table-scroll">
-                        <table class="orders-table">
-                            <thead><tr><th>File</th><th>Ukuran</th><th>Diperbarui</th><th>Aksi</th></tr></thead>
-                            <tbody id="backups-body">
-                                <tr><td colspan="4" style="text-align:center; color: var(--muted);">Memuat…</td></tr>
-                            </tbody>
-                        </table>
-                    </div>
-                    @endif
                     <div class="form-actions"><button class="button button-primary" type="submit">Simpan Pengaturan</button></div>
                 </form>
+                @include('admin.partials.account')
 
             </div>
             @if(empty($hideOwnHeading ?? false))

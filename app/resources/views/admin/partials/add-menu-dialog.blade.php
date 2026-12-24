@@ -6,6 +6,7 @@
         </div>
         <form class="dialog-form" id="add-product-form" method="post" action="{{ route('admin.products.create') }}" enctype="multipart/form-data">
             @csrf
+            <input type="hidden" name="_store" value="{{ \App\Support\CurrentStore::id() }}">
             <input type="hidden" name="options_json" id="options-json" value="[]">
             <div class="dialog-body">
                 <section class="form-section" aria-labelledby="basic-details-title">

@@ -8,72 +8,29 @@
     <link rel="preload" href="/css/fonts.css" as="style" />
     <link rel="stylesheet" href="/css/fonts.css" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="/css/fonts.css"></noscript>
-    <link rel="stylesheet" href="{{ asset('assets/admin/admin.css') }}?v=2">
+    <link rel="stylesheet" href="{{ asset('assets/admin/admin.css') }}?v={{ @filemtime(public_path('assets/admin/admin.css')) }}">
+    <style>:root{!! '{'.\App\Support\StoreTheme::cssVariables().'}' !!}</style>
 </head>
 <body data-store-base="/{{ \App\Support\CurrentStore::get()->slug }}">
+@if(auth('admin')->user()->isPlatformAdmin())
+<div class="platform-bar"><span>Kamu sedang di dashboard <strong>{{ $storeName }}</strong> sebagai admin platform.</span><a href="{{ route('platform.index') }}">Kembali ke semua toko</a></div>
+@endif
 <div class="shell">
     @include('admin.partials.header')
 
-    <nav class="tabs" aria-label="Tabs dashboard">
-        <button class="tab-link" data-tab="ringkasan">Ringkasan</button>
-        <button class="tab-link" data-tab="menu">Menu</button>
-        <button class="tab-link" data-tab="kategori">Kategori</button>
-        <button class="tab-link" data-tab="pesanan">Pesanan</button>
-        <button class="tab-link" data-tab="pengaturan">Pengaturan</button>
+    <nav class="tabs store-tabs" aria-label="Bagian dashboard">
+        <button class="tab-link active" type="button" data-tab="ringkasan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13h6V4H4zM14 20h6V4h-6zM4 20h6v-3H4z"/></svg><span>Ringkasan</span></button>
+        <button class="tab-link" type="button" data-tab="pesanan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg><span>Pesanan</span><span class="tab-count" data-pending-count title="Pesanan menunggu" @if(! $overview['counts']['pending']) hidden @endif>{{ $overview['counts']['pending'] }}</span></button>
+        <button class="tab-link" type="button" data-tab="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21v-7M17 14c-2 0-3-2-3-5s1-6 3-6z"/></svg><span>Menu</span></button>
+        <button class="tab-link" type="button" data-tab="kategori"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Kategori</span></button>
+        <button class="tab-link" type="button" data-tab="pengaturan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span>Pengaturan</span></button>
     </nav>
 
     <main class="admin-shell">
         @include('admin.partials.intro')
-        @include('admin.partials.stats')
 
-        <section class="panel tab-panel active" data-tab="ringkasan" aria-labelledby="tab-summary-title">
-            <div class="panel-heading" id="tab-summary-head">
-                <div>
-                    <h2 id="tab-summary-title">Ringkasan</h2>
-                    <p>Stat cepat, pesanan terbaru, dan riwayat aktivitas.</p>
-                </div>
-                <div class="tab-actions">
-                    <button class="button button-soft button-small" type="button" id="quick-add-menu">Tambah Menu</button>
-                    <button class="button button-soft button-small" type="button" id="quick-export" data-export-url="{{ route('admin.orders.export') }}">Export CSV</button>
-                    <span class="orders-live" id="quick-orders-live" aria-live="polite"></span>
-                </div>
-            </div>
-
-            <div class="table-scroll">
-                <table class="orders-table" id="recent-orders-table">
-                    <thead><tr><th>Kode</th><th>Pemesan</th><th>Total</th><th>Status</th></tr></thead>
-                    <tbody id="recent-orders-body"></tbody>
-                </table>
-            </div>
-            <p class="footer-note">Klik kode pada kolom untuk lihat detail pesanan.</p>
-
-            <div class="table-scroll">
-                <table class="orders-table" id="activity-log-table">
-                    <thead><tr><th>Waktu</th><th>Aksi</th><th>Deskripsi</th></tr></thead>
-                    <tbody id="recent-activity-body"></tbody>
-                </table>
-            </div>
-
-            <div class="panel-heading" style="margin-top: 24px;">
-                <div>
-                    <h2>Log Sistem</h2>
-                    <p>Catatan kejadian di toko ini: checkout, perubahan data, dan error browser.</p>
-                </div>
-                <div class="tab-actions" id="system-log-filters">
-                    <button class="button button-soft button-small" data-level="all" type="button">Semua</button>
-                    <button class="button button-soft button-small" data-level="critical" type="button">Critical</button>
-                    <button class="button button-soft button-small" data-level="error" type="button">Error</button>
-                    <button class="button button-soft button-small" data-level="warning" type="button">Warning</button>
-                </div>
-            </div>
-            <div class="table-scroll">
-                <table class="orders-table" id="system-log-table">
-                    <thead><tr><th>Waktu</th><th>Level</th><th>Peristiwa</th><th>Deskripsi</th><th>Request ID</th></tr></thead>
-                    <tbody id="system-log-body">
-                        <tr><td colspan="5" style="text-align:center; color: var(--muted);">Memuat…</td></tr>
-                    </tbody>
-                </table>
-            </div>
+        <section class="tab-panel active" data-tab="ringkasan" id="overview" aria-label="Ringkasan">
+            @include('admin.partials.overview')
         </section>
 
         <section class="panel tab-panel menu-workspace" data-tab="menu" aria-labelledby="tab-menu-title">
@@ -118,46 +75,30 @@
             <div class="panel-heading" id="tab-orders-head">
                 <div>
                     <h2 id="tab-orders-title">Riwayat Pesanan</h2>
-                    <p>Pesanan yang masuk tersimpan di database toko. Ubah status untuk memproses pesanan.</p>
+                    <p>Tekan Proses saat mulai dibuat, lalu Selesaikan setelah diterima pelanggan.</p>
                 </div>
+                <a class="button button-soft" href="{{ route('admin.orders.export') }}" download>Unduh CSV</a>
             </div>
             <div class="menu-workspace">
+                <div class="status-tabs" role="group" aria-label="Filter status pesanan">
+                    <button type="button" class="active" data-orders-status="" aria-pressed="true">Semua</button>
+                    @foreach(\App\Support\OrderStatus::labels() as $value => $label)<button type="button" data-orders-status="{{ $value }}" aria-pressed="false">{{ $label }} <span data-count="{{ $value }}">{{ $overview['counts'][$value] }}</span></button>@endforeach
+                </div>
                 <div class="menu-toolbar orders-toolbar">
                     <label class="menu-search orders-search" for="orders-search">
                         <span aria-hidden="true">⌕</span>
                         <input id="orders-search" type="search" placeholder="Cari kode, nama, telepon" autocomplete="off" aria-label="Cari pesanan">
-                        <kbd>Ctrl K</kbd>
                     </label>
-                    <div class="menu-filters orders-filters">
-                        <select id="orders-status-filter" class="menu-filter" aria-label="Filter status pesanan">
-                            <option value="">Semua status</option>
-                            <option value="pending">Menunggu</option>
-                            <option value="processing">Sedang Diproses</option>
-                            <option value="completed">Selesai</option>
-                            <option value="cancelled">Dibatalkan</option>
-                        </select>
-                        <label class="menu-filter order-date-filter">
-                            <input type="date" id="orders-from" aria-label="Tanggal mulai" />
-                            <span>Dari</span>
-                        </label>
-                        <label class="menu-filter order-date-filter">
-                            <input type="date" id="orders-to" aria-label="Tanggal akhir" />
-                            <span>Sampai</span>
-                        </label>
-                        <a class="menu-filter button button-soft button-small" href="{{ route('admin.orders.export') }}" download aria-label="Export CSV">Export CSV</a>
+                    <div class="order-dates">
+                        <label>Dari <input type="date" id="orders-from"></label>
+                        <label>Sampai <input type="date" id="orders-to"></label>
                     </div>
                 </div>
                 <div class="menu-table-wrap orders-table-wrap">
                     <table class="menu-table orders-table" id="orders-table">
                         <thead>
                             <tr>
-                                <th>Kode</th>
-                                <th>Pemesan</th>
-                                <th>Layanan</th>
-                                <th>Rincian Menu</th>
-                                <th>Total</th>
-                                <th>Status</th>
-                                <th>Aksi</th>
+                                <th>Pemesan</th><th>Pesanan</th><th>Layanan</th><th>Total</th><th>Status</th><th><span class="sr-only">Tindakan</span></th>
                             </tr>
                         </thead>
                         <tbody id="orders-body">
@@ -174,12 +115,6 @@
                     <h2 id="tab-settings-title">Pengaturan Toko</h2>
                     <p>Informasi ini digunakan pada halaman katalog dan saat pelanggan membuat pesanan.</p>
                 </div>
-                <div class="orders-heading-actions">
-                    @if(auth('admin')->user()->isPlatformAdmin())
-                    <button class="button button-soft button-small" type="button" id="backup-now">Backup Sekarang</button>
-                    <button class="button button-soft button-small" type="button" id="backup-refresh">⟳ Muat ulang</button>
-                    @endif
-                </div>
             </div>
             <div class="settings-panel">
                 @include('admin.partials.settings', ['hideOwnHeading' => true])
@@ -189,6 +124,6 @@
 </div>
 @include('admin.partials.order-detail-dialog')
 @include('admin.partials.add-menu-dialog')
-<script src="{{ asset('assets/admin/admin.js') }}?v=3"></script>
+<script src="{{ asset('assets/admin/admin.js') }}?v={{ @filemtime(public_path('assets/admin/admin.js')) }}"></script>
 </body>
 </html>
