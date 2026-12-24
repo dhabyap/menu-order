@@ -335,22 +335,110 @@ const showCounts = (counts) => {
     document.title = counts.pending ? `(${counts.pending}) ${baseTitle}` : baseTitle;
 };
 
+let failedChecks = 0;
+const showMonitorWarning = (message) => {
+    const warning = document.getElementById('monitor-warning');
+    if (!warning || warning.textContent === message) return;
+    warning.textContent = message;
+    warning.hidden = !message;
+};
+
+// Rings for a new order and repeats until someone touches the page, because
+// one chime is easily missed in a kitchen.
+const orderBell = (() => {
+    const button = document.getElementById('sound-toggle');
+    const label = document.getElementById('sound-label');
+    let enabled = true;
+    try { enabled = localStorage.getItem('order_sound') !== 'off'; } catch { /* storage blocked: stay on */ }
+    let audio = null;
+    let timer = null;
+
+    // Browsers keep audio locked until the first tap on the page.
+    const unlocked = () => audio?.state === 'running';
+    const show = () => {
+        const text = !enabled ? 'Bunyi mati' : unlocked() ? 'Bunyi nyala' : 'Nyalakan bunyi';
+        label.textContent = text;
+        button.setAttribute('aria-label', `${text}. Bunyi saat ada pesanan baru`);
+        button.setAttribute('aria-pressed', String(enabled && unlocked()));
+    };
+    const unlock = async () => {
+        const Context = window.AudioContext || window.webkitAudioContext;
+        if (!Context) return;
+        audio ??= new Context();
+        if (audio.state !== 'running') await audio.resume().catch(() => {});
+        show();
+    };
+    const chime = () => {
+        if (!unlocked()) return;
+        [[880, 0], [1174.7, .16], [1568, .32]].forEach(([frequency, delay]) => {
+            const start = audio.currentTime + delay;
+            const tone = audio.createOscillator();
+            const volume = audio.createGain();
+            tone.type = 'triangle';
+            tone.frequency.value = frequency;
+            volume.gain.setValueAtTime(.0001, start);
+            volume.gain.exponentialRampToValueAtTime(.6, start + .02);
+            volume.gain.exponentialRampToValueAtTime(.0001, start + .7);
+            tone.connect(volume).connect(audio.destination);
+            tone.start(start);
+            tone.stop(start + .75);
+        });
+    };
+    const stop = () => { clearInterval(timer); timer = null; };
+    const ring = () => {
+        if (!enabled) return;
+        stop();
+        let left = 11;
+        chime();
+        timer = setInterval(() => { chime(); if (--left <= 0) stop(); }, 5000);
+    };
+
+    button.addEventListener('click', async () => {
+        const turnOn = !enabled || button.getAttribute('aria-pressed') === 'false';
+        enabled = turnOn;
+        try { localStorage.setItem('order_sound', enabled ? 'on' : 'off'); } catch { /* not remembered */ }
+        if (enabled) { await unlock(); chime(); } else stop();
+        show();
+    });
+    document.addEventListener('pointerdown', (event) => {
+        stop();
+        // The toggle unlocks by itself, so its label must not change first.
+        if (enabled && !button.contains(event.target)) unlock();
+    });
+    document.addEventListener('keydown', (event) => {
+        stop();
+        if (enabled && !button.contains(event.target)) unlock();
+    });
+    show();
+
+    return { ring, stop };
+})();
+
 // Reloads both order views only when something changed, so a page someone is
 // reading does not move under them.
 const refreshOrders = async (force = false) => {
     let data;
     try {
         const response = await fetch('/admin/orders', { headers: { Accept: 'application/json' } });
-        if (!response.ok) return;
+        if (response.status === 401) return showMonitorWarning('Kamu sudah keluar, jadi pesanan baru tidak terpantau. Muat ulang halaman untuk masuk lagi.');
+        if (!response.ok) throw new Error('failed');
         data = await response.json();
+        failedChecks = 0;
+        showMonitorWarning('');
     } catch {
-        return; // Offline for a moment; the next round tries again.
+        // One missed round is normal on mobile data; two means nobody is watching.
+        failedChecks += 1;
+        if (failedChecks > 1) showMonitorWarning('Tidak tersambung ke server. Pesanan baru belum terpantau.');
+        return;
     }
 
     const latest = data.latest_id ?? 0;
     const state = JSON.stringify([latest, data.counts]);
     const changed = lastOrdersState !== '' && state !== lastOrdersState;
-    if (latestOrderId !== null && latest > latestOrderId) toast('Ada pesanan baru.', 'success');
+    if (latestOrderId !== null && latest > latestOrderId) {
+        toast('Ada pesanan baru.', 'success');
+        orderBell.ring();
+    }
     latestOrderId = latest;
     lastOrdersState = state;
     showCounts(data.counts);
@@ -398,6 +486,101 @@ document.addEventListener('click', async (event) => {
         }
     }
 });
+
+// QR poster: drawn in the browser so the store address never leaves it.
+(() => {
+    const dialog = document.getElementById('qr-dialog');
+    const canvas = document.getElementById('qr-canvas');
+    if (!dialog) return;
+    let ready = false;
+
+    const loadScript = () => window.qrcode ? Promise.resolve() : new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = dialog.dataset.script;
+        script.onload = resolve;
+        script.onerror = () => { script.remove(); reject(new Error('failed')); };
+        document.head.append(script);
+    });
+
+    const fitText = (ctx, text, weight, size, width) => {
+        do { ctx.font = `${weight} ${size}px "Plus Jakarta Sans", system-ui, sans-serif`; size -= 2; }
+        while (ctx.measureText(text).width > width && size > 20);
+    };
+
+    const draw = async () => {
+        await loadScript();
+        await document.fonts?.load('800 100px "Plus Jakarta Sans"').catch(() => {});
+        const { url, name } = dialog.dataset;
+        const code = window.qrcode(0, 'M');
+        code.addData(url);
+        code.make();
+
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--brand').trim();
+        ctx.fillRect(0, 0, 1200, 1600);
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#fff';
+        fitText(ctx, name, 800, 120, 1040);
+        ctx.fillText(name, 600, 200);
+        fitText(ctx, 'Pindai untuk lihat menu dan pesan', 600, 54, 1040);
+        ctx.fillText('Pindai untuk lihat menu dan pesan', 600, 295);
+
+        // White plate with the four-module quiet zone scanners need.
+        const modules = code.getModuleCount();
+        const cell = Math.floor(960 / (modules + 8));
+        const plate = cell * (modules + 8);
+        const left = (1200 - plate) / 2;
+        const top = 380 + (960 - plate) / 2;
+        ctx.fillRect(left, top, plate, plate);
+        ctx.fillStyle = '#000';
+        for (let row = 0; row < modules; row++) {
+            for (let col = 0; col < modules; col++) {
+                if (code.isDark(row, col)) ctx.fillRect(left + (col + 4) * cell, top + (row + 4) * cell, cell, cell);
+            }
+        }
+        ctx.fillStyle = '#fff';
+        const address = url.replace(/^https?:\/\//, '');
+        fitText(ctx, address, 700, 50, 1040);
+        ctx.fillText(address, 600, 1470);
+        ready = true;
+    };
+
+    document.addEventListener('click', async (event) => {
+        if (event.target.closest('[data-qr-open]')) {
+            try {
+                if (!ready) await draw();
+                dialog.showModal();
+                document.body.classList.add('dialog-open');
+            } catch {
+                toast('Gagal membuat kode QR. Coba lagi.', 'error');
+            }
+        }
+        if (event.target.closest('[data-qr-close]') || event.target === dialog) dialog.close();
+    });
+    dialog.addEventListener('close', () => document.body.classList.remove('dialog-open'));
+
+    document.getElementById('qr-download').addEventListener('click', () => {
+        const link = document.createElement('a');
+        link.href = canvas.toDataURL('image/png');
+        link.download = `qr-${dialog.dataset.url.split('/').pop()}.png`;
+        link.click();
+    });
+    document.getElementById('qr-print').addEventListener('click', () => {
+        document.getElementById('qr-frame')?.remove();
+        const frame = document.createElement('iframe');
+        frame.id = 'qr-frame';
+        frame.title = 'Cetak kode QR';
+        document.body.append(frame);
+        const page = frame.contentDocument;
+        const style = page.createElement('style');
+        style.textContent = '@page{margin:12mm}body{margin:0;text-align:center;print-color-adjust:exact;-webkit-print-color-adjust:exact}img{width:120mm}';
+        const image = page.createElement('img');
+        image.onload = () => { frame.contentWindow.focus(); frame.contentWindow.print(); };
+        page.head.append(style);
+        page.body.append(image);
+        image.src = canvas.toDataURL('image/png');
+    });
+})();
 
 // Chart readout for pointer, touch and keyboard.
 const showChartTip = (event) => {

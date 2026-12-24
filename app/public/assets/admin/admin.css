@@ -740,3 +740,26 @@ td, .menu-table td, .orders-table td { padding: 14px; }
     .queue-total { text-align: right; }
     .queue-item .order-buttons { grid-column: 2; align-self: end; flex-wrap: nowrap; justify-content: flex-end; }
 }
+
+/* --- New-order sound and QR poster --- */
+.top-link .narrow { display: none; }
+.sound-toggle { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.sound-toggle svg { width: 19px; height: 19px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.sound-toggle[aria-pressed="true"] .sound-off { display: none; }
+.sound-toggle[aria-pressed="false"] { border-color: transparent; background: var(--gold-light); color: var(--gold); }
+.share { gap: 8px; }
+.share > span { margin-right: 6px; }
+.qr-dialog { width: min(440px, calc(100vw - 28px)); }
+#qr-canvas { display: block; width: min(300px, 100%); height: auto; margin: 0 auto; border-radius: 14px; }
+.qr-actions { display: flex; justify-content: center; gap: 10px; margin-top: 18px; }
+#qr-frame { position: fixed; left: -9999px; width: 1px; height: 1px; border: 0; }
+#monitor-warning { margin: 0 0 18px; font-weight: 600; }
+@media (max-width: 600px) {
+    .top-link .wide { display: none; }
+    .top-link .narrow { display: inline; }
+    .sound-toggle { position: relative; width: 40px; justify-content: center; padding: 0; }
+    .sound-toggle span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .share { flex-wrap: wrap; padding: 12px 12px 12px 16px; }
+    .share > span { flex: 1 0 100%; margin: 0 0 4px; }
+    .share .button { flex: 1; min-height: 44px; }
+}

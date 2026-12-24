@@ -42,7 +42,9 @@
         @endauth
         <a href="#productGrid">Menu</a>
         <a href="#orderGuide">Cara pesan</a>
+        @if(config('store.order_lookup'))
         <a href="#" id="navOrderHistory">Cek Pesanan</a>
+        @endif
         <a href="#storeFooter">Kontak</a>
       </nav>
       <div class="top-actions">
@@ -142,7 +144,7 @@
         <span class="footer-mark" id="footerMark">{{ mb_substr($settings['store_name'] ?? 'Toko', 0, 1) }}</span>
         <span><strong id="footerStoreName">{{ $settings['store_name'] ?? 'Toko' }}</strong><small id="footerStoreTagline">{{ $settings['store_tagline'] ?? 'Menu dan pemesanan' }}</small></span>
       </a>
-      <div class="footer-links"><a href="#productGrid">Menu</a><a href="#orderGuide">Cara pesan</a><button type="button" id="footerOrderHistory">Cek pesanan</button></div>
+      <div class="footer-links"><a href="#productGrid">Menu</a><a href="#orderGuide">Cara pesan</a>@if(config('store.order_lookup'))<button type="button" id="footerOrderHistory">Cek pesanan</button>@endif</div>
       <p class="footer-copy">&copy; <span id="footerYear"></span> <span id="footerCopyrightName">{{ $settings['store_name'] ?? 'Toko' }}</span></p>
       <p class="footer-address" id="footerStoreAddress" style="display:none;"></p>
       </footer>
@@ -253,6 +255,7 @@
     </div>
   </aside>
 
+  @if(config('store.order_lookup'))
   <!-- Order History Drawer / Bottom Sheet -->
   <div class="drawer-backdrop" id="historyBackdrop"></div>
   <aside class="drawer" id="historyDrawer" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="historyDrawerTitle" inert>
@@ -290,6 +293,7 @@
       <div id="historyList"></div>
     </div>
   </aside>
+  @endif
 
   <!-- Customize Product Modal -->
   <div class="modal-wrap" id="customModal" aria-hidden="true" inert>

@@ -1020,7 +1020,8 @@
     document.getElementById("btnCloseCart").onclick = closeCart;
     document.getElementById("cartBackdrop").onclick = closeCart;
 
-    // --- Order History Drawer ---
+    // --- Order History Drawer (only rendered when phone lookup is enabled) ---
+    if (document.getElementById("historyDrawer")) {
     const historyDrawer = document.getElementById("historyDrawer");
     const historyBackdrop = document.getElementById("historyBackdrop");
     const btnCloseHistory = document.getElementById("btnCloseHistory");
@@ -1239,6 +1240,7 @@
       const d = new Date(String(value).replace(" ", "T"));
       if (isNaN(d.getTime())) return String(value);
       return d.toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" });
+    }
     }
 
     // --- Service Switcher (Ambil Sendiri / Antar) ---

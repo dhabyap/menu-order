@@ -17,6 +17,7 @@
     <div class="share">
         <span>{{ preg_replace('#^https?://#', '', $storeUrl) }}</span>
         <button class="button button-primary button-small" type="button" data-copy="{{ $storeUrl }}">Salin tautan</button>
+        <button class="button button-soft button-small" type="button" data-qr-open>Kode QR</button>
     </div>
 </div>
 

@@ -40,6 +40,8 @@ php artisan store:reset-password pemilik@example.com
 
 Both commands print a random password once. All admins sign in at `/admin/login`. Store admins land in their own store; platform admins (`admins.is_platform`) land in `/platform`, where they create stores, manage store admins, open any store's dashboard and download backups. The account in `ADMIN_EMAIL` / `ADMIN_PASSWORD` is a platform admin. The platform's name is `PLATFORM_NAME`.
 
+Looking up orders by phone number is off (`ORDER_LOOKUP_ENABLED`) because `OtpService` cannot send its code yet; the tracking link of each order works without it.
+
 Addresses without a slug (`/track/...`, `/api/...`) lead to the default store: the first one, or `STORE_DEFAULT_SLUG`.
 
 The migration `2026_12_23_000001_add_stores` assigns existing data to the first store, named after the saved store name. `2026_12_24_000001_add_platform_admins` turns the oldest admin into the platform admin, and `2026_12_24_000002_set_up_chagow` adds a store admin and theme when the first store is `chagow`. Back up the database before running them.

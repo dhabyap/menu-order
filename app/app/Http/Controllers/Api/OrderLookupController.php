@@ -33,6 +33,8 @@ class OrderLookupController extends Controller
      */
     public function requestOtp(RequestOtpRequest $request)
     {
+        abort_unless(config('store.order_lookup'), 404);
+
         $phone = $this->normalizePhone($request->validated()['phone']);
 
         $code = $this->otp->generate($phone);
@@ -71,6 +73,8 @@ class OrderLookupController extends Controller
      */
     public function show(LookupOrderRequest $request)
     {
+        abort_unless(config('store.order_lookup'), 404);
+
         $validated = $request->validated();
         $phone = $this->normalizePhone($validated['phone']);
         $otpCode = $validated['otp_code'];

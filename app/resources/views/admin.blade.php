@@ -27,6 +27,7 @@
     </nav>
 
     <main class="admin-shell">
+        <p class="notice error" id="monitor-warning" role="alert" hidden></p>
         @include('admin.partials.intro')
 
         <section class="tab-panel active" data-tab="ringkasan" id="overview" aria-label="Ringkasan">
@@ -123,6 +124,7 @@
     </main>
 </div>
 @include('admin.partials.order-detail-dialog')
+@include('admin.partials.qr-dialog')
 @include('admin.partials.add-menu-dialog')
 <script src="{{ asset('assets/admin/admin.js') }}?v={{ @filemtime(public_path('assets/admin/admin.js')) }}"></script>
 </body>

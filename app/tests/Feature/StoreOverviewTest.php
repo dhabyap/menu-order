@@ -90,4 +90,16 @@ class StoreOverviewTest extends TestCase
     {
         $this->get('/admin/overview')->assertRedirect('/admin/login');
     }
+
+    public function test_phone_lookup_is_hidden_and_closed_when_disabled(): void
+    {
+        config(['store.order_lookup' => false]);
+        $this->get('/toko')->assertOk()->assertDontSee('Cek pesanan', false)->assertDontSee('historyDrawer', false);
+        $this->postJson('/api/orders/lookup/otp', ['phone' => '081234567890'])->assertNotFound();
+        $this->postJson('/api/orders/lookup', ['phone' => '081234567890', 'otp_code' => '123456'])->assertNotFound();
+        $this->get('/toko/track')->assertOk();
+
+        config(['store.order_lookup' => true]);
+        $this->get('/toko')->assertSee('id="historyDrawer"', false);
+    }
 }
