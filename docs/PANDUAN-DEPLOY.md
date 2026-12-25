@@ -86,6 +86,6 @@ Tiga migrasi ini harus selesai:
 
 | Nama | Kegunaan | Bawaan |
 |---|---|---|
-| `PLATFORM_NAME` | Nama platform di landing page dan panel | `Menu Abysoft` |
+| `PLATFORM_NAME` | Nama platform di landing page dan panel | `WarungLink` |
 | `STORE_DEFAULT_SLUG` | Toko untuk alamat lama tanpa nama toko | toko pertama |
 | `ORDER_LOOKUP_ENABLED` | "Cek pesanan" lewat nomor WhatsApp. Biarkan mati sampai pengiriman kode OTP dibuat | `false` |

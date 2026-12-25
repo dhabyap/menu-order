@@ -1,5 +1,5 @@
 <?php
 
 return [
-    'name' => env('PLATFORM_NAME', 'Menu Abysoft'),
+    'name' => env('PLATFORM_NAME', 'WarungLink'),
 ];
