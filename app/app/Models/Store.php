@@ -13,14 +13,17 @@ class Store extends Model
     public const RESERVED_SLUGS = [
         'admin', 'api', 'track', 'checkout', 'storage', 'assets', 'css', 'fonts', 'js', 'images', 'img',
         'login', 'logout', 'register', 'daftar', 'masuk', 'dashboard', 'sanctum', 'public', 'www',
-        'platform', 'akun', 'harga', 'bantuan', 'tentang', 'demo',
+        'platform', 'akun', 'harga', 'bantuan', 'tentang', 'demo', 'syarat-ketentuan', 'kebijakan-privasi',
     ];
 
     public const SLUG_PATTERN = '[a-z0-9]+(?:-[a-z0-9]+)*';
 
-    protected $fillable = ['slug', 'name', 'active'];
+    protected $fillable = ['slug', 'name', 'active', 'show_on_landing'];
 
-    protected $casts = ['active' => 'boolean'];
+    protected $casts = [
+        'active' => 'boolean',
+        'show_on_landing' => 'boolean',
+    ];
 
     /**
      * The store behind addresses that predate multi-store: "/", old tracking

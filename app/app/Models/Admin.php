@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use App\Notifications\AdminResetPasswordNotification;
+use Illuminate\Auth\Passwords\CanResetPassword as CanResetPasswordTrait;
+use Illuminate\Contracts\Auth\CanResetPassword;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -12,9 +14,9 @@ use Laravel\Sanctum\HasApiTokens;
 /**
  * Admin user untuk dashboard pengelola.
  */
-class Admin extends Authenticatable
+class Admin extends Authenticatable implements CanResetPassword
 {
-    use HasApiTokens, HasFactory, Notifiable;
+    use CanResetPasswordTrait, HasApiTokens, HasFactory, Notifiable;
 
     protected $table = 'admins';
 
@@ -49,5 +51,10 @@ class Admin extends Authenticatable
     public function isPlatformAdmin(): bool
     {
         return (bool) $this->is_platform;
+    }
+
+    public function sendPasswordResetNotification($token): void
+    {
+        $this->notify(new AdminResetPasswordNotification($token));
     }
 }

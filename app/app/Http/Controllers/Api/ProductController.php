@@ -73,17 +73,20 @@ class ProductController extends Controller
      */
     private function viewsByProductId(): array
     {
+        $storeId = CurrentStore::id();
         $since7d = now()->subDays(6)->startOfDay()->toDateString();
         $since30d = now()->subDays(29)->startOfDay()->toDateString();
 
-        $views7d = ProductView::where('view_date', '>=', $since7d)
+        $views7d = ProductView::where('store_id', $storeId)
+            ->where('view_date', '>=', $since7d)
             ->selectRaw('product_id, SUM(count) as total')
             ->groupBy('product_id')
             ->pluck('total', 'product_id')
             ->map(fn ($v) => (int) $v)
             ->all();
 
-        $views30d = ProductView::where('view_date', '>=', $since30d)
+        $views30d = ProductView::where('store_id', $storeId)
+            ->where('view_date', '>=', $since30d)
             ->selectRaw('product_id, SUM(count) as total')
             ->groupBy('product_id')
             ->pluck('total', 'product_id')

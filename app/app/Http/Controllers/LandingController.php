@@ -17,8 +17,9 @@ class LandingController extends Controller
 {
     public function index()
     {
-        // Only stores a visitor can actually order from.
+        // Only active, public-listed stores a visitor can actually order from.
         $stores = Store::where('active', true)
+            ->where('show_on_landing', true)
             ->whereIn('id', DB::table('products')->where('available', true)->select('store_id'))
             ->orderBy('id')
             ->get();
@@ -79,5 +80,20 @@ class LandingController extends Controller
         }
 
         return redirect('/#daftar')->with('applied', $data['store_name']);
+    }
+
+    public function faq()
+    {
+        return view('pages.faq');
+    }
+
+    public function terms()
+    {
+        return view('pages.terms');
+    }
+
+    public function privacy()
+    {
+        return view('pages.privacy');
     }
 }

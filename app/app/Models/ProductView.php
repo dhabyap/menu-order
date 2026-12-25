@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 
 class ProductView extends Model
 {
@@ -17,6 +18,7 @@ class ProductView extends Model
     public $timestamps = false;
 
     protected $fillable = [
+        'store_id',
         'product_id',
         'session_id',
         'view_date',
@@ -27,4 +29,13 @@ class ProductView extends Model
         'view_date' => 'date',
         'count' => 'integer',
     ];
+
+    protected static function booted(): void
+    {
+        static::creating(function (ProductView $view): void {
+            if ($view->store_id === null && $view->product_id !== null) {
+                $view->store_id = DB::table('products')->where('id', $view->product_id)->value('store_id');
+            }
+        });
+    }
 }

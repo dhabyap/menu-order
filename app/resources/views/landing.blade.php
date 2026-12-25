@@ -21,6 +21,7 @@
             <a href="#gaya">Gaya</a>
             <a href="#cara">Cara kerja</a>
             @if($stores->isNotEmpty())<a href="#toko">Toko</a>@endif
+            <a href="{{ route('pages.faq') }}">Bantuan</a>
             <a class="login" href="{{ route('admin.login') }}">Masuk</a>
         </nav>
     </header>
@@ -134,7 +135,12 @@
 
     <footer class="wrap">
         <span>{{ config('platform.name') }}, {{ now()->year }}</span>
-        <a href="{{ route('admin.login') }}">Masuk pengelola toko</a>
+        <nav class="footer-links" aria-label="Tautan informasi">
+            <a href="{{ route('pages.faq') }}">Bantuan &amp; FAQ</a>
+            <a href="{{ route('pages.terms') }}">Syarat &amp; Ketentuan</a>
+            <a href="{{ route('pages.privacy') }}">Kebijakan Privasi</a>
+            <a href="{{ route('admin.login') }}">Masuk pengelola toko</a>
+        </nav>
     </footer>
 
     <script>

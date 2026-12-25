@@ -490,6 +490,11 @@ td, .menu-table td, .orders-table td { padding: 14px; }
 }
 
 /* --- Platform panel --- */
+.platform-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 16px 0 14px; }
+.platform-filter input[type="search"], .platform-filter select { min-height: 40px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; }
+.platform-filter input[type="search"] { flex: 1 1 240px; }
+.pagination-nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; color: var(--muted); font-size: 14px; }
+.button.disabled { opacity: .45; pointer-events: none; }
 .platform-stores { display: grid; gap: 12px; }
 .store-row { display: grid; grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, .7fr)) auto; align-items: center; gap: 8px 20px; padding: 18px 20px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
 .store-row h3 { margin: 0; font-size: 19px; font-weight: 800; }
