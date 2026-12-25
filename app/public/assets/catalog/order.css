@@ -1,0 +1,132 @@
+/*
+ * Pages after ordering: tracking and confirmation. Loaded after catalog.css and
+ * themes.css, so it reuses the store's colours, --display font and .shell scope.
+ */
+.brand { color: inherit; text-decoration: none; }
+a.btn-cart-top { flex: none; text-decoration: none; }
+
+.order-page { --column: 600px; display: flow-root; }
+.order-page > * { max-width: var(--column); margin-inline: auto; }
+
+/* Status band. Every part uses currentColor so any brand colour stays readable. */
+.order-hero {
+  --band: var(--accent);
+  padding: 44px 0 84px;
+  border-image: conic-gradient(var(--band) 0 0) fill 0 / 0 / 0 100vw;
+  color: var(--on-accent);
+}
+.order-hero h1 { margin: 0; font: 800 clamp(36px, 8vw, 60px) / 1.02 var(--display); letter-spacing: -0.03em; text-wrap: balance; }
+.order-hero p { max-width: 44ch; margin: 12px 0 0; font-size: 17px; font-weight: 500; }
+
+.track-timeline { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 28px 0 0; padding: 0; list-style: none; }
+.track-timeline li { padding-top: 12px; border-top: 6px solid color-mix(in srgb, currentColor 22%, transparent); font-size: 15px; font-weight: 500; }
+.track-timeline .is-done { border-top-color: currentColor; }
+.track-timeline [aria-current] { font-weight: 800; }
+
+/* Receipt: overlaps the band, torn along the bottom. */
+.receipt {
+  position: relative;
+  margin-top: -44px;
+  padding: 24px 24px 34px;
+  border-radius: 20px 20px 0 0;
+  background: var(--receipt, #fff);
+  filter: drop-shadow(0 6px 16px rgba(38, 20, 12, 0.14));
+}
+.receipt::after {
+  content: "";
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 10px;
+  margin-top: -1px;
+  background: radial-gradient(circle at 50% 0, var(--receipt, #fff) 9.5px, transparent 10px) center top / 20px 10px round no-repeat;
+}
+.receipt-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 16px; }
+.receipt .receipt-head h2 { margin: 0; font: 800 20px/1.3 "Plus Jakarta Sans", sans-serif; letter-spacing: 0; }
+.receipt-head p { margin: 0; color: var(--muted); font-size: 15px; }
+.receipt dl { margin: 0; }
+.receipt dl > div { display: flex; justify-content: space-between; gap: 24px; padding: 4px 0; }
+.receipt dt { flex: none; color: var(--muted); }
+.receipt dd { min-width: 0; margin: 0; overflow-wrap: anywhere; text-align: right; font-weight: 600; }
+.receipt-facts { padding-top: 14px; }
+
+.receipt-items { margin: 18px 0; padding: 18px 0; border-block: 2px dashed var(--line); list-style: none; }
+.receipt-items li { display: flex; gap: 10px; }
+.receipt-items li + li { margin-top: 14px; }
+.receipt-qty { flex: none; min-width: 26px; font-weight: 700; }
+.receipt-name { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+.receipt-name small { display: block; color: var(--muted); font-size: 14px; font-weight: 500; }
+.receipt-price { flex: none; font-variant-numeric: tabular-nums; }
+.receipt .receipt-total { align-items: baseline; padding-top: 8px; }
+.receipt-total dt { color: inherit; font-weight: 700; }
+.receipt-total dd { font: 800 28px/1.2 var(--display); letter-spacing: -0.02em; }
+
+.order-note { margin-block: 32px 0; color: var(--muted); font-size: 15px; text-align: center; }
+.order-note button { min-height: 44px; padding: 0 4px; background: none; color: var(--ink); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+
+/* Stays within thumb reach while the receipt scrolls. */
+.order-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  gap: 10px;
+  margin-top: 24px;
+  margin-bottom: 40px;
+  padding: 12px 0 var(--safe-bottom);
+  border-image: conic-gradient(var(--paper) 0 0) fill 0 / 0 / 0 100vw;
+}
+.order-button {
+  flex: 1 1 auto;
+  white-space: nowrap;
+  min-height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 16px;
+  border-radius: 99px;
+  background: var(--brand);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+}
+.order-button:hover { background: var(--brand-hover); }
+.order-button.is-quiet { background: none; box-shadow: inset 0 0 0 2px var(--line); color: var(--ink); }
+.order-button.is-quiet:hover { box-shadow: inset 0 0 0 2px currentColor; }
+
+.order-lookup { position: relative; display: grid; gap: 10px; margin-top: -44px; margin-bottom: 72px; padding: 24px; border-radius: 20px; background: var(--receipt, #fff); box-shadow: var(--shadow); }
+.order-lookup label { font-weight: 700; }
+.order-lookup input { width: 100%; min-height: 54px; padding: 0 16px; border: 2px solid var(--line); border-radius: 14px; background: transparent; color: var(--ink); font-size: 16px; }
+.order-lookup input::placeholder { color: var(--muted); opacity: 1; }
+.order-lookup p { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
+
+.order-page + .site-footer { padding-bottom: 40px; }
+
+/* Themes */
+[data-theme="ceria"] .order-hero h1 { font-weight: 400; letter-spacing: -0.01em; }
+[data-theme="ceria"] .receipt-total dd { font-weight: 400; }
+
+[data-theme="butik"] .order-hero { --band: color-mix(in srgb, var(--accent) 15%, #fff); color: var(--brand); }
+[data-theme="butik"] .order-hero h1 { font-size: clamp(44px, 10vw, 76px); font-weight: 400; line-height: 0.95; }
+[data-theme="butik"] .track-timeline li { border-top-width: 2px; }
+[data-theme="butik"] .receipt-total dd { font-weight: 400; font-size: 32px; }
+[data-theme="butik"] :is(.receipt, .order-button, .order-lookup, .order-lookup input) { border-radius: 0; }
+
+[data-theme="malam"] { background: #0a0807; }
+[data-theme="malam"] body { background: none; }
+[data-theme="malam"] .order-page { border-image: conic-gradient(var(--night) 0 0) fill 0 / 0 / 0 100vw; }
+[data-theme="malam"] .shell { --receipt: var(--surface2); }
+[data-theme="malam"] .order-hero { --band: #0a0807; color: var(--ink); }
+[data-theme="malam"] .order-hero h1 { font-size: clamp(30px, 6.4vw, 48px); letter-spacing: -0.045em; }
+[data-theme="malam"] .track-timeline .is-done { border-top-color: var(--accent); }
+[data-theme="malam"] .receipt-total dd { color: var(--accent); font-size: 23px; }
+[data-theme="malam"] .order-button:not(.is-quiet) { background: var(--accent); color: var(--on-accent); }
+
+[data-theme] .order-hero.is-cancelled { --band: var(--rose-light); color: #7d211a; }
+[data-theme="malam"] .order-hero.is-cancelled { --band: #3d1512; color: #ffd9d3; }
+
+@media (max-width: 620px) {
+  .order-hero { padding: 28px 0 72px; }
+  .receipt { padding-inline: 18px; }
+}

@@ -74,7 +74,7 @@ class PublicOrderTrackingTest extends TestCase
         $this->get('/toko/track')
             ->assertOk()
             ->assertSee('Lacak Pesanan')
-            ->assertSee('Kode pesanan ada di pesan WhatsApp');
+            ->assertSee('Tautan lacak ada di pesan WhatsApp');
     }
 
     public function test_known_token_returns_order_details_view(): void
@@ -113,5 +113,30 @@ class PublicOrderTrackingTest extends TestCase
         $this->get('/toko/track/'.$token)
             ->assertOk()
             ->assertSee('RT-261028-ABC12');
+    }
+
+    public function test_form_opens_the_order_from_a_token_or_a_pasted_link(): void
+    {
+        $token = $this->seedOrder();
+        $target = url('/toko/track/'.$token);
+
+        foreach ([$token, " {$token} ", $target, $target.'?utm_source=wa', "Lacak pesanan: {$target}"] as $input) {
+            $this->get('/toko/track?'.http_build_query(['token' => $input]))->assertRedirect($target);
+        }
+
+        $this->get('/toko/track?token=')->assertOk()->assertSee('Lacak Pesanan');
+        $this->get('/toko/track?token=a%2Fb')->assertOk()->assertSee('Kode Tidak Ditemukan');
+    }
+
+    public function test_open_order_hides_the_form_and_normalizes_the_store_number(): void
+    {
+        DB::table('store_settings')->updateOrInsert(['store_id' => 1, 'key' => 'whatsapp'], ['value' => '0812-3456-7890']);
+
+        $this->get('/toko/track/'.$this->seedOrder(['status' => 'cancelled']))
+            ->assertOk()
+            ->assertSee('Pesanan dibatalkan')
+            ->assertSee('wa.me/6281234567890')
+            ->assertDontSee('name="token"', false)
+            ->assertDontSee('track-timeline', false);
     }
 }

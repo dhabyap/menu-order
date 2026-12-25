@@ -32,10 +32,7 @@ class CheckoutSuccessController extends Controller
                 'token_hash' => hash('sha256', $token),
             ]);
 
-            return response()->view('track-not-found', [
-                'code' => null,
-                'settings' => $this->whatsappLinks->settings(),
-            ], 404);
+            return response()->view('track-not-found', [], 404);
         }
 
         $items = (is_string($order->items) ? json_decode($order->items, true) : $order->items) ?? [];
@@ -60,8 +57,6 @@ class CheckoutSuccessController extends Controller
             'items' => $items,
             'message' => $message,
             'waUrl' => $waUrl,
-            'storeName' => $storeName,
-            'whatsappNumber' => $whatsapp,
             'trackingUrl' => CurrentStore::url("/track/{$token}"),
         ]);
     }

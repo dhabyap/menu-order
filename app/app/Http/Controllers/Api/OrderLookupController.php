@@ -7,8 +7,10 @@ use App\Http\Requests\LookupOrderRequest;
 use App\Http\Requests\RequestOtpRequest;
 use App\Services\EventLogger;
 use App\Services\OtpService;
+use App\Services\WhatsAppLinkService;
 use App\Support\CurrentStore;
 use App\Support\OrderStatus;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Response;
 
 /**
@@ -24,7 +26,7 @@ class OrderLookupController extends Controller
      */
     private const LIMIT = 20;
 
-    public function __construct(private readonly OtpService $otp) {}
+    public function __construct(private readonly OtpService $otp, private readonly WhatsAppLinkService $whatsappLinks) {}
 
     /**
      * Request an OTP for the given phone number.
@@ -194,10 +196,21 @@ class OrderLookupController extends Controller
     }
 
     /**
-     * Render the tracking form without a code (works without JavaScript).
+     * Render the tracking form, or open the order when the form was submitted.
+     * Customers paste either the whole link from WhatsApp or just its token.
      */
-    public function showForm()
+    public function showForm(Request $request)
     {
+        $input = $request->query('token');
+
+        if (is_string($input) && trim($input) !== '') {
+            if (preg_match('~(?<![A-Za-z0-9])[A-Za-z0-9]{64}(?![A-Za-z0-9])~', $input, $match)) {
+                return redirect()->to(CurrentStore::url('/track/'.$match[0]));
+            }
+
+            return view('track-not-found');
+        }
+
         $settings = $this->settings();
 
         EventLogger::success('track.form', [
@@ -224,7 +237,7 @@ class OrderLookupController extends Controller
             ]);
 
         if (! $order) {
-            return view('track-not-found', ['code' => null, 'settings' => $settings]);
+            return view('track-not-found');
         }
 
         return view('track', [
@@ -240,6 +253,7 @@ class OrderLookupController extends Controller
             'delivery_distance_meters' => $order->delivery_distance_meters,
             'created_at' => $order->created_at,
             'updated_at' => $order->updated_at,
+            'whatsapp' => $this->whatsappLinks->number($settings),
             'settings' => $settings,
         ]);
     }
