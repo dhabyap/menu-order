@@ -2,7 +2,7 @@
 @section('title', $store->name)
 @section('content')
     <h1>{{ $store->name }}</h1>
-    <p>{{ $productCount }} menu, {{ $orderCount }} pesanan sejak dibuat {{ $store->created_at?->locale('id')->translatedFormat('j F Y') }}. @unless($store->active)<span class="flag off">Nonaktif</span>@endunless</p>
+    <p>{{ $productCount }} menu, {{ $orderCount }} pesanan sejak dibuat {{ $store->created_at?->locale('id')->translatedFormat('j F Y') }}. Paket: <strong>{{ $planLabel }}</strong>. @unless($store->active)<span class="flag off">Nonaktif</span>@endunless</p>
     <div class="row-actions" style="justify-content:flex-start">
         <form method="post" action="{{ route('platform.stores.open', $store) }}">@csrf<button class="button button-primary" type="submit">Buka dashboard</button></form>
         <a class="button button-soft" href="{{ $store->url() }}" target="_blank" rel="noopener">Lihat halaman toko</a>
@@ -31,6 +31,15 @@
         @csrf @method('PUT')
         <div class="form-grid">
             <div class="field"><label for="slug">Alamat toko</label><input id="slug" name="slug" required maxlength="60" pattern="[a-z0-9]+(-[a-z0-9]+)*" value="{{ old('slug', $store->slug) }}"><span class="field-hint">Kalau diganti, tautan dan kode QR lama tidak jalan lagi.</span></div>
+            <div class="field">
+                <label for="plan">Paket langganan</label>
+                <select id="plan" name="plan">
+                    @foreach($plans as $plan)
+                        <option value="{{ $plan['id'] }}" @selected(old('plan', $store->plan) === $plan['id'])>{{ $plan['name'] }} ({{ $plan['price_label'] }})</option>
+                    @endforeach
+                </select>
+                <span class="field-hint">Paket berbayar otomatis diperpanjang 30 hari dari sekarang bila diubah dari panel platform.</span>
+            </div>
             <div class="field">
                 <label for="active">Status &amp; visibilitas</label>
                 <label class="checkbox-field"><input id="active" type="checkbox" name="active" value="1" @checked($store->active)> Toko aktif dan bisa dibuka pelanggan</label>

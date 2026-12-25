@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AccountController;
 use App\Http\Controllers\Admin\AuthController;
+use App\Http\Controllers\Admin\BillingController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\OrderController;
@@ -107,6 +108,11 @@ Route::middleware(['auth:admin', 'admin.store', 'log.activity'])->prefix('admin'
     Route::get('/activity-log', [App\Http\Controllers\Admin\ActivityLogController::class, 'index'])->name('admin.activity-log');
     Route::get('/system-log', [App\Http\Controllers\Admin\ActivityLogController::class, 'systemLog'])->name('admin.system-log');
     Route::patch('/products/reorder', [ProductController::class, 'reorder'])->name('admin.products.reorder');
+
+    Route::post('/billing/checkout', [BillingController::class, 'checkout'])->name('admin.billing.checkout');
+    Route::post('/billing/invoices/{invoice}/confirm-demo', [BillingController::class, 'confirmDemo'])
+        ->whereNumber('invoice')
+        ->name('admin.billing.confirm-demo');
 });
 
 // Shop pages. Last on purpose: the first segment is any store's slug.

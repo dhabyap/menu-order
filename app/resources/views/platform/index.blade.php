@@ -2,7 +2,7 @@
 @section('title', 'Semua toko')
 @section('content')
     <h1>Semua toko</h1>
-    <p>{{ $activeStoreCount }} toko aktif, {{ number_format($recentOrdersTotal, 0, ',', '.') }} pesanan dalam 30 hari terakhir.</p>
+    <p>{{ $activeStoreCount }} toko aktif ({{ $paidStoreCount }} berbayar · MRR <strong>Rp{{ number_format($platformMrr, 0, ',', '.') }}</strong>), {{ number_format($recentOrdersTotal, 0, ',', '.') }} pesanan dalam 30 hari terakhir.</p>
 
     @if($applications->isNotEmpty())
         <h2 class="block-title">Pengajuan baru</h2>
@@ -44,7 +44,7 @@
                 <div>
                     <h3><a href="{{ route('platform.stores.show', $store) }}">{{ $store->name }}</a></h3>
                     <a class="store-url" href="{{ $store->url() }}" target="_blank" rel="noopener">{{ preg_replace('~^https?://~', '', $store->url()) }}</a>
-                    <div class="store-flags">@unless($store->active)<span class="flag off">Nonaktif</span>@endunless @unless($store->show_on_landing)<span class="flag">Tersembunyi</span>@endunless @if(in_array($store->id, $withoutWhatsApp))<span class="flag">WhatsApp belum diisi</span>@endif</div>
+                    <div class="store-flags"><span class="flag">{{ $planLabels[$store->id] ?? 'Starter' }}</span>@unless($store->active)<span class="flag off">Nonaktif</span>@endunless @unless($store->show_on_landing)<span class="flag">Tersembunyi</span>@endunless @if(in_array($store->id, $withoutWhatsApp))<span class="flag">WhatsApp belum diisi</span>@endif</div>
                 </div>
                 <dl><dt>Menu</dt><dd>{{ $products[$store->id] ?? 0 }}</dd></dl>
                 <dl><dt>Pesanan 30 hari</dt><dd>{{ $summary->recent ?? 0 }}</dd></dl>

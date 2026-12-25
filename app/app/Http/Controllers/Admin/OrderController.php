@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Services\EventLogger;
+use App\Services\PlanService;
 use App\Services\StoreOverview;
 use App\Services\WhatsAppLinkService;
 use App\Support\CurrentStore;
@@ -71,8 +72,8 @@ class OrderController extends Controller
         if ($search = $request->query('search')) {
             $query->where(function ($q) use ($search) {
                 $q->where('customer_name', 'like', "%{$search}%")
-                  ->orWhere('phone', 'like', "%{$search}%")
-                  ->orWhere('code', 'like', "%{$search}%");
+                    ->orWhere('phone', 'like', "%{$search}%")
+                    ->orWhere('code', 'like', "%{$search}%");
             });
         }
 
@@ -190,8 +191,14 @@ class OrderController extends Controller
     /**
      * Export all orders to a downloadable CSV file.
      */
-    public function export()
+    public function export(PlanService $plans)
     {
+        if (! $plans->can(CurrentStore::get(), 'csv_export')) {
+            return back()->withErrors([
+                'plan' => 'Export CSV hanya tersedia di paket Pro dan Bisnis. Silakan upgrade di tab Paket & Tagihan.',
+            ]);
+        }
+
         $orders = CurrentStore::table('orders')->latest()->get();
 
         $filename = 'pesanan-'.now()->format('Y-m-d').'.csv';

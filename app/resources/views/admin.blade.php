@@ -24,6 +24,7 @@
         <button class="tab-link" type="button" data-tab="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21v-7M17 14c-2 0-3-2-3-5s1-6 3-6z"/></svg><span>Menu</span></button>
         <button class="tab-link" type="button" data-tab="kategori"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Kategori</span></button>
         <button class="tab-link" type="button" data-tab="pengaturan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span>Pengaturan</span></button>
+        <button class="tab-link" type="button" data-tab="langganan"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/></svg><span>Paket</span></button>
     </nav>
 
     <main class="admin-shell">
@@ -120,6 +121,19 @@
             </div>
             <div class="settings-panel">
                 @include('admin.partials.settings', ['hideOwnHeading' => true])
+            </div>
+        </section>
+
+        <section class="panel tab-panel" data-tab="langganan" id="langganan" aria-labelledby="tab-billing-title">
+            <div class="panel-heading">
+                <div>
+                    <h2 id="tab-billing-title">Paket &amp; Tagihan</h2>
+                    <p>Kelola paket aktif tokomu, kuota menu, dan riwayat tagihan langganan.</p>
+                </div>
+                <span class="flag">{{ $planSummary['label'] }}</span>
+            </div>
+            <div class="settings-panel">
+                @include('admin.partials.billing')
             </div>
         </section>
     </main>

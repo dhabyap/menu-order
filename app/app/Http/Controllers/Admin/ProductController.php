@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreProductRequest;
 use App\Services\EventLogger;
+use App\Services\PlanService;
 use App\Services\ProductImageService;
 use App\Support\CurrentStore;
 use Illuminate\Support\Facades\DB;
@@ -16,13 +17,25 @@ use Illuminate\Validation\Rule;
  */
 class ProductController extends Controller
 {
-    public function __construct(private readonly ProductImageService $images) {}
+    public function __construct(
+        private readonly ProductImageService $images,
+        private readonly PlanService $plans,
+    ) {}
 
     /**
      * Store a new menu item.
      */
     public function store(StoreProductRequest $request)
     {
+        $store = CurrentStore::get();
+        if (! $this->plans->canAddProduct($store)) {
+            $limit = $this->plans->productLimit($store);
+
+            return back()->withErrors([
+                'plan' => "Paket Starter maksimal {$limit} menu. Upgrade ke paket Pro untuk menambah menu tanpa batas.",
+            ]);
+        }
+
         $data = $request->validated();
         $categoryId = $this->syncCategory($data['category']);
         $imagePath = $request->hasFile('image') ? $this->images->store($request->file('image')) : null;

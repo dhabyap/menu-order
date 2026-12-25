@@ -7,19 +7,24 @@ use App\Models\Admin;
 use App\Models\Store;
 use App\Models\StoreApplication;
 use App\Services\EventLogger;
+use App\Services\PlanService;
 use App\Services\StoreProvisioner;
 use App\Support\OrderStatus;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 /**
  * The platform admin's view over all stores.
  */
 class StoreController extends Controller
 {
-    public function __construct(private readonly StoreProvisioner $provisioner) {}
+    public function __construct(
+        private readonly StoreProvisioner $provisioner,
+        private readonly PlanService $plans,
+    ) {}
 
     public function index(Request $request)
     {
@@ -67,15 +72,25 @@ class StoreController extends Controller
                 ->pluck('id')
                 ->all();
 
+        $planPrices = collect($this->plans->all())->pluck('price', 'id')->all();
+        $paidStores = Store::where('active', true)
+            ->whereIn('plan', ['pro', 'bisnis'])
+            ->where(fn ($q) => $q->whereNull('subscription_ends_at')->orWhere('subscription_ends_at', '>', now()))
+            ->get(['id', 'plan']);
+        $platformMrr = $paidStores->sum(fn (Store $s) => (int) ($planPrices[$s->plan] ?? 0));
+
         $application = StoreApplication::where('status', 'new')->find($request->integer('pengajuan'));
 
         return view('platform.index', [
             'stores' => $stores,
             'activeStoreCount' => Store::where('active', true)->count(),
+            'paidStoreCount' => $paidStores->count(),
+            'platformMrr' => $platformMrr,
             'recentOrdersTotal' => DB::table('orders')->where('created_at', '>=', $since)->count(),
             'orders' => $orders,
             'products' => $products,
             'withoutWhatsApp' => $withoutWhatsApp,
+            'planLabels' => $stores->getCollection()->mapWithKeys(fn (Store $s) => [$s->id => $this->plans->statusLabel($s)])->all(),
             'search' => $search,
             'status' => $status,
             'applications' => StoreApplication::where('status', 'new')->latest()->get(),
@@ -109,17 +124,36 @@ class StoreController extends Controller
             'admins' => Admin::where('store_id', $store->id)->orderBy('id')->get(),
             'productCount' => DB::table('products')->where('store_id', $store->id)->count(),
             'orderCount' => DB::table('orders')->where('store_id', $store->id)->count(),
+            'plans' => $this->plans->all(),
+            'planLabel' => $this->plans->statusLabel($store),
         ]);
     }
 
     public function update(Request $request, Store $store): RedirectResponse
     {
-        $data = $request->validate(['slug' => StoreProvisioner::slugRules($store)], StoreProvisioner::messages());
-        $store->update([
+        $planIds = collect($this->plans->all())->pluck('id')->all();
+        $data = $request->validate([
+            'slug' => StoreProvisioner::slugRules($store),
+            'plan' => ['nullable', Rule::in($planIds)],
+        ], StoreProvisioner::messages());
+
+        $updates = [
             'slug' => $data['slug'],
             'active' => $request->boolean('active'),
             'show_on_landing' => $request->boolean('show_on_landing'),
-        ]);
+        ];
+
+        if (! empty($data['plan'])) {
+            $updates['plan'] = $data['plan'];
+            if ($data['plan'] === 'starter') {
+                $updates['subscription_ends_at'] = null;
+            } elseif ($store->plan !== $data['plan'] || ! $store->subscription_ends_at || $store->subscription_ends_at->isPast()) {
+                $updates['subscription_ends_at'] = now()->addDays(30);
+                $updates['trial_ends_at'] = null;
+            }
+        }
+
+        $store->update($updates);
 
         EventLogger::success('platform.store_updated', [
             'subject_type' => 'store',
@@ -127,6 +161,7 @@ class StoreController extends Controller
             'slug' => $store->slug,
             'active' => $store->active,
             'show_on_landing' => $store->show_on_landing,
+            'plan' => $store->plan,
         ]);
 
         return back()->with('success', 'Perubahan toko tersimpan.');
