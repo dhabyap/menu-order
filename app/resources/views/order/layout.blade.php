@@ -26,6 +26,7 @@
 </head>
 <body>
 <div class="shell">
+    @include('partials.admin-bar')
     <header class="top" id="top">
         <a class="brand" href="{{ CurrentStore::url() }}">
             @if ($brandLogo)

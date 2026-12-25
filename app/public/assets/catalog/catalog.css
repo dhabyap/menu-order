@@ -87,6 +87,28 @@
       border-image: conic-gradient(var(--band) 0 0) fill 0 / 0 / 0 100vw;
     }
 
+    /* Shown to a signed-in manager only */
+    .admin-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 44px;
+      border-image: conic-gradient(#231815 0 0) fill 0 / 0 / 0 100vw;
+      color: #fff;
+      font-size: 14px;
+    }
+
+    .admin-bar a {
+      flex: none;
+      padding: 11px 0;
+      color: inherit;
+      font-weight: 700;
+      text-underline-offset: 4px;
+    }
+
+    .admin-bar a:focus-visible { outline-color: #fff; outline-offset: -3px; }
+
     /* Header */
     .top {
       position: sticky;

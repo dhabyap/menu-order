@@ -27,6 +27,7 @@
 
 <body>
   <div class="shell">
+    @include('partials.admin-bar')
     <!-- Top Navigation Bar -->
     <header class="top" id="top">
       <div class="brand">
@@ -37,9 +38,6 @@
         </div>
       </div>
       <nav class="site-nav" aria-label="Navigasi utama">
-        @auth
-          <a href="/admin">Dashboard Admin</a>
-        @endauth
         <a href="#productGrid">Menu</a>
         <a href="#orderGuide">Cara pesan</a>
         @if(config('store.order_lookup'))

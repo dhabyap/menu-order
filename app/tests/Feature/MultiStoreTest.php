@@ -214,4 +214,25 @@ class MultiStoreTest extends TestCase
         $this->expectException(LogicException::class);
         CurrentStore::table('orders');
     }
+
+    public function test_shop_pages_link_to_the_dashboard_for_their_own_managers_only(): void
+    {
+        $other = \App\Models\Store::create(['slug' => 'toko-lain', 'name' => 'Toko Lain']);
+        $pages = ['/toko', '/toko/track'];
+
+        foreach ($pages as $page) {
+            $this->get($page)->assertOk()->assertDontSee('admin-bar', false);
+        }
+
+        $this->actingAs($this->admin(), 'admin');
+        foreach ($pages as $page) {
+            $this->get($page)->assertSee('href="'.url('/admin').'"', false);
+        }
+
+        $this->actingAs($this->admin($other->id, 'lain@example.test'), 'admin');
+        $this->get('/toko')->assertOk()->assertDontSee('admin-bar', false);
+
+        $this->actingAs($this->platformAdmin(), 'admin');
+        $this->get('/toko')->assertSee('href="'.url('/platform/stores/1').'"', false);
+    }
 }
