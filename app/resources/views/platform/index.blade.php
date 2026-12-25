@@ -2,7 +2,7 @@
 @section('title', 'Semua toko')
 @section('content')
     <h1>Semua toko</h1>
-    <p>{{ $stores->where('active', true)->count() }} toko aktif, {{ number_format($orders->sum('recent'), 0, ',', '.') }} pesanan dalam 30 hari terakhir.</p>
+    <p>{{ $activeStoreCount }} toko aktif, {{ number_format($recentOrdersTotal, 0, ',', '.') }} pesanan dalam 30 hari terakhir.</p>
 
     @if($applications->isNotEmpty())
         <h2 class="block-title">Pengajuan baru</h2>
@@ -23,14 +23,28 @@
         <h2 class="block-title">Toko</h2>
     @endif
 
+    <form class="platform-filter" method="get" action="{{ route('platform.index') }}">
+        <input type="search" name="q" value="{{ $search }}" placeholder="Cari nama atau alamat toko..." aria-label="Cari toko">
+        <select name="status" aria-label="Filter status toko">
+            <option value="all" @selected($status === 'all')>Semua status</option>
+            <option value="active" @selected($status === 'active')>Aktif</option>
+            <option value="inactive" @selected($status === 'inactive')>Nonaktif</option>
+            <option value="hidden" @selected($status === 'hidden')>Tersembunyi di halaman depan</option>
+        </select>
+        <button class="button button-soft button-small" type="submit">Cari</button>
+        @if($search !== '' || $status !== 'all')
+            <a class="button button-soft button-small" href="{{ route('platform.index') }}">Reset</a>
+        @endif
+    </form>
+
     <div class="platform-stores">
-        @foreach($stores as $store)
+        @forelse($stores as $store)
             @php($summary = $orders->get($store->id))
             <article class="store-row">
                 <div>
                     <h3><a href="{{ route('platform.stores.show', $store) }}">{{ $store->name }}</a></h3>
                     <a class="store-url" href="{{ $store->url() }}" target="_blank" rel="noopener">{{ preg_replace('~^https?://~', '', $store->url()) }}</a>
-                    <div class="store-flags">@unless($store->active)<span class="flag off">Nonaktif</span>@endunless @if(in_array($store->id, $withoutWhatsApp))<span class="flag">WhatsApp belum diisi</span>@endif</div>
+                    <div class="store-flags">@unless($store->active)<span class="flag off">Nonaktif</span>@endunless @unless($store->show_on_landing)<span class="flag">Tersembunyi</span>@endunless @if(in_array($store->id, $withoutWhatsApp))<span class="flag">WhatsApp belum diisi</span>@endif</div>
                 </div>
                 <dl><dt>Menu</dt><dd>{{ $products[$store->id] ?? 0 }}</dd></dl>
                 <dl><dt>Pesanan 30 hari</dt><dd>{{ $summary->recent ?? 0 }}</dd></dl>
@@ -40,8 +54,28 @@
                     <form method="post" action="{{ route('platform.stores.open', $store) }}">@csrf<button class="button button-primary button-small" type="submit">Buka dashboard</button></form>
                 </div>
             </article>
-        @endforeach
+        @empty
+            <div class="card"><p style="margin:0; color: var(--muted);">Tidak ada toko yang cocok dengan pencarian.</p></div>
+        @endforelse
     </div>
+
+    @if($stores->hasPages())
+        <nav class="pagination-nav" aria-label="Halaman daftar toko">
+            <span>Halaman {{ $stores->currentPage() }} dari {{ $stores->lastPage() }} ({{ $stores->total() }} toko)</span>
+            <div class="row-actions">
+                @if($stores->onFirstPage())
+                    <span class="button button-soft button-small disabled">← Sebelumnya</span>
+                @else
+                    <a class="button button-soft button-small" href="{{ $stores->previousPageUrl() }}">← Sebelumnya</a>
+                @endif
+                @if($stores->hasMorePages())
+                    <a class="button button-soft button-small" href="{{ $stores->nextPageUrl() }}">Berikutnya →</a>
+                @else
+                    <span class="button button-soft button-small disabled">Berikutnya →</span>
+                @endif
+            </div>
+        </nav>
+    @endif
 
     <h2 class="block-title" id="buat-toko">Buat toko{{ $application ? ' untuk '.$application->store_name : '' }}</h2>
     <p>Akun admin langsung dibuat dengan kata sandi acak.</p>

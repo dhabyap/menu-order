@@ -43,7 +43,10 @@
                         <label for="password">Kata sandi</label>
                         <div class="input-wrap"><span class="input-icon" aria-hidden="true">⌑</span><input id="password" type="password" name="password" required autocomplete="current-password" placeholder="Masukkan kata sandi"></div>
                     </div>
-                    <label class="remember"><input type="checkbox" name="remember" value="1"> Ingat saya di perangkat ini</label>
+                    <div class="remember-row">
+                        <label class="remember"><input type="checkbox" name="remember" value="1"> Ingat saya di perangkat ini</label>
+                        <a class="forgot-link" href="{{ route('admin.password.request') }}">Lupa kata sandi?</a>
+                    </div>
                     <button class="submit-button" type="submit">Masuk ke Dashboard <span aria-hidden="true">→</span></button>
                 </form>
                 <p class="secure-note"><span aria-hidden="true">◈</span> Halaman ini hanya dapat diakses oleh pengelola.</p>

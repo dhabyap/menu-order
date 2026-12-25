@@ -50,8 +50,11 @@
         .error-message span { font-weight: 800; }
         .success-message { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 16px; padding: 10px 11px; border: 1px solid #cdd9cd; border-radius: 9px; background: var(--green-light); color: var(--green); font-size: 14px; }
         .success-message span { font-weight: 800; }
-        .remember { display: flex; align-items: center; gap: 8px; margin: 2px 0 18px; color: var(--muted); font-size: 14px; }
+        .remember-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin: 2px 0 18px; }
+        .remember { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--muted); font-size: 14px; }
         .remember input { width: 15px; height: 15px; margin: 0; accent-color: var(--green); }
+        .forgot-link { color: var(--green); font-size: 13.5px; font-weight: 700; text-decoration: none; }
+        .forgot-link:hover { text-decoration: underline; text-underline-offset: 3px; }
         .submit-button { width: 100%; min-height: 45px; display: flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 10px; background: var(--green); color: #fff; font-size: 15px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 10px rgba(31, 63, 191, .16); transition: background .15s, transform .15s; }
         .submit-button:hover { background: var(--green-hover); transform: translateY(-1px); }
         .secure-note { display: flex; justify-content: center; align-items: center; gap: 6px; margin: 16px 0 0; color: var(--muted); font-size: 13px; text-align: center; }

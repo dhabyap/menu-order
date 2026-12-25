@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\AuthController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\OrderController;
+use App\Http\Controllers\Admin\PasswordResetController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\StoreSettingsController;
 use App\Http\Controllers\Api\OrderLookupController;
@@ -31,6 +32,9 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', [LandingController::class, 'index'])->name('landing');
 Route::post('/daftar', [LandingController::class, 'apply'])->middleware('throttle:5,1')->name('landing.apply');
+Route::get('/bantuan', [LandingController::class, 'faq'])->name('pages.faq');
+Route::get('/syarat-ketentuan', [LandingController::class, 'terms'])->name('pages.terms');
+Route::get('/kebijakan-privasi', [LandingController::class, 'privacy'])->name('pages.privacy');
 
 // Addresses from before multi-store. Tracking links already sent over WhatsApp
 // must keep working, so they are forwarded to the store that owns the order.
@@ -43,6 +47,11 @@ Route::get('/checkout/success/{token}', fn (Request $request, string $token) => 
 Route::get('/admin/login', [AuthController::class, 'showLoginForm'])->name('admin.login');
 Route::post('/admin/login', [AuthController::class, 'login'])->middleware('throttle:5,1')->name('admin.login.post');
 Route::post('/admin/logout', [AuthController::class, 'logout'])->name('admin.logout');
+
+Route::get('/admin/forgot-password', [PasswordResetController::class, 'showForgotForm'])->name('admin.password.request');
+Route::post('/admin/forgot-password', [PasswordResetController::class, 'sendResetLink'])->middleware('throttle:5,1')->name('admin.password.email');
+Route::get('/admin/reset-password/{token}', [PasswordResetController::class, 'showResetForm'])->name('admin.password.reset');
+Route::post('/admin/reset-password', [PasswordResetController::class, 'resetPassword'])->middleware('throttle:5,1')->name('admin.password.update');
 
 Route::put('/admin/account', [AccountController::class, 'update'])->middleware(['auth:admin', 'throttle:10,1'])->name('admin.account.update');
 

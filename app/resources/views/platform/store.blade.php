@@ -31,7 +31,11 @@
         @csrf @method('PUT')
         <div class="form-grid">
             <div class="field"><label for="slug">Alamat toko</label><input id="slug" name="slug" required maxlength="60" pattern="[a-z0-9]+(-[a-z0-9]+)*" value="{{ old('slug', $store->slug) }}"><span class="field-hint">Kalau diganti, tautan dan kode QR lama tidak jalan lagi.</span></div>
-            <div class="field"><label for="active">Status</label><label class="checkbox-field"><input id="active" type="checkbox" name="active" value="1" @checked($store->active)> Toko aktif dan bisa dibuka pelanggan</label></div>
+            <div class="field">
+                <label for="active">Status &amp; visibilitas</label>
+                <label class="checkbox-field"><input id="active" type="checkbox" name="active" value="1" @checked($store->active)> Toko aktif dan bisa dibuka pelanggan</label>
+                <label class="checkbox-field" style="margin-top:8px"><input id="show_on_landing" type="checkbox" name="show_on_landing" value="1" @checked($store->show_on_landing)> Tampilkan toko di direktori halaman depan</label>
+            </div>
         </div>
         <div class="form-actions"><button class="button button-primary" type="submit">Simpan</button></div>
     </form>

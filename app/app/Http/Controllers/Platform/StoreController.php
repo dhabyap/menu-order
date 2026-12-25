@@ -24,21 +24,60 @@ class StoreController extends Controller
     public function index(Request $request)
     {
         $since = now()->subDays(30);
-        $orders = DB::table('orders')
-            ->selectRaw('store_id, count(*) as total, max(created_at) as last_order')
-            ->selectRaw('sum(case when created_at >= ? then 1 else 0 end) as recent', [$since])
-            ->selectRaw('sum(case when created_at >= ? and status != ? then total else 0 end) as recent_value', [$since, OrderStatus::CANCELLED])
-            ->groupBy('store_id')
-            ->get()
-            ->keyBy('store_id');
+        $search = trim((string) $request->query('q', ''));
+        $status = (string) $request->query('status', 'all');
+
+        $storesQuery = Store::query()
+            ->when($search !== '', function ($q) use ($search) {
+                $q->where(function ($sub) use ($search) {
+                    $sub->where('name', 'like', "%{$search}%")
+                        ->orWhere('slug', 'like', "%{$search}%");
+                });
+            })
+            ->when($status === 'active', fn ($q) => $q->where('active', true))
+            ->when($status === 'inactive', fn ($q) => $q->where('active', false))
+            ->when($status === 'hidden', fn ($q) => $q->where('show_on_landing', false));
+
+        $stores = $storesQuery->orderBy('id')->paginate(15)->withQueryString();
+        $storeIds = $stores->getCollection()->modelKeys();
+
+        $orders = $storeIds === []
+            ? collect()
+            : DB::table('orders')
+                ->whereIn('store_id', $storeIds)
+                ->selectRaw('store_id, count(*) as total, max(created_at) as last_order')
+                ->selectRaw('sum(case when created_at >= ? then 1 else 0 end) as recent', [$since])
+                ->selectRaw('sum(case when created_at >= ? and status != ? then total else 0 end) as recent_value', [$since, OrderStatus::CANCELLED])
+                ->groupBy('store_id')
+                ->get()
+                ->keyBy('store_id');
+
+        $products = $storeIds === []
+            ? collect()
+            : DB::table('products')
+                ->whereIn('store_id', $storeIds)
+                ->selectRaw('store_id, count(*) as total')
+                ->groupBy('store_id')
+                ->pluck('total', 'store_id');
+
+        $withoutWhatsApp = $storeIds === []
+            ? []
+            : Store::whereIn('id', $storeIds)
+                ->whereNotIn('id', DB::table('store_settings')->where('key', 'whatsapp')->where('value', '!=', '')->select('store_id'))
+                ->pluck('id')
+                ->all();
 
         $application = StoreApplication::where('status', 'new')->find($request->integer('pengajuan'));
 
         return view('platform.index', [
-            'stores' => Store::orderBy('id')->get(),
+            'stores' => $stores,
+            'activeStoreCount' => Store::where('active', true)->count(),
+            'recentOrdersTotal' => DB::table('orders')->where('created_at', '>=', $since)->count(),
             'orders' => $orders,
-            'products' => DB::table('products')->selectRaw('store_id, count(*) as total')->groupBy('store_id')->pluck('total', 'store_id'),
-            'withoutWhatsApp' => Store::whereNotIn('id', DB::table('store_settings')->where('key', 'whatsapp')->where('value', '!=', '')->select('store_id'))->pluck('id')->all(),
+            'products' => $products,
+            'withoutWhatsApp' => $withoutWhatsApp,
+            'search' => $search,
+            'status' => $status,
             'applications' => StoreApplication::where('status', 'new')->latest()->get(),
             'application' => $application,
             'suggestedSlug' => $application ? Str::limit(Str::slug($application->store_name), 60, '') : '',
@@ -76,9 +115,19 @@ class StoreController extends Controller
     public function update(Request $request, Store $store): RedirectResponse
     {
         $data = $request->validate(['slug' => StoreProvisioner::slugRules($store)], StoreProvisioner::messages());
-        $store->update(['slug' => $data['slug'], 'active' => $request->boolean('active')]);
+        $store->update([
+            'slug' => $data['slug'],
+            'active' => $request->boolean('active'),
+            'show_on_landing' => $request->boolean('show_on_landing'),
+        ]);
 
-        EventLogger::success('platform.store_updated', ['subject_type' => 'store', 'subject_id' => $store->id, 'slug' => $store->slug, 'active' => $store->active]);
+        EventLogger::success('platform.store_updated', [
+            'subject_type' => 'store',
+            'subject_id' => $store->id,
+            'slug' => $store->slug,
+            'active' => $store->active,
+            'show_on_landing' => $store->show_on_landing,
+        ]);
 
         return back()->with('success', 'Perubahan toko tersimpan.');
     }

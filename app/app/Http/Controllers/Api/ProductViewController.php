@@ -42,6 +42,7 @@ class ProductViewController extends Controller
         }
 
         $inserted = DB::table('product_views')->insertOrIgnore([
+            'store_id' => CurrentStore::id(),
             'product_id' => $product->id,
             'session_id' => mb_substr($sessionId, 0, 64),
             'view_date' => now()->toDateString(),
