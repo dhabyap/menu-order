@@ -55,6 +55,16 @@
         .remember input { width: 15px; height: 15px; margin: 0; accent-color: var(--green); }
         .forgot-link { color: var(--green); font-size: 13.5px; font-weight: 700; text-decoration: none; }
         .forgot-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+        .register-layout { width: min(100%, 960px); grid-template-columns: 360px minmax(340px, 1fr); }
+        .field-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+        .slug-preview { margin: 5px 0 0; color: var(--muted); font-size: 12.5px; overflow-wrap: anywhere; }
+        .slug-preview strong { color: var(--green); }
+        .opt { color: var(--muted); font-weight: 500; font-size: 12.5px; }
+        .checkbox-terms { display: flex; align-items: flex-start; gap: 9px; margin: 4px 0 18px; color: var(--muted); font-size: 13.5px; line-height: 1.45; }
+        .checkbox-terms input { width: 16px; height: 16px; margin-top: 2px; flex: none; accent-color: var(--green); }
+        .checkbox-terms a { color: var(--green); font-weight: 700; }
+        .trap { position: absolute; left: -9999px; }
+        @media (max-width: 780px) { .register-layout { grid-template-columns: 1fr; } .field-pair { grid-template-columns: 1fr; gap: 0; } }
         .submit-button { width: 100%; min-height: 45px; display: flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 10px; background: var(--green); color: #fff; font-size: 15px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 10px rgba(31, 63, 191, .16); transition: background .15s, transform .15s; }
         .submit-button:hover { background: var(--green-hover); transform: translateY(-1px); }
         .secure-note { display: flex; justify-content: center; align-items: center; gap: 6px; margin: 16px 0 0; color: var(--muted); font-size: 13px; text-align: center; }

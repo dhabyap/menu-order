@@ -21,6 +21,7 @@
             <a href="#gaya">Gaya</a>
             <a href="#cara">Cara kerja</a>
             @if($stores->isNotEmpty())<a href="#toko">Toko</a>@endif
+            <a href="{{ route('pages.pricing') }}">Harga</a>
             <a href="{{ route('pages.faq') }}">Bantuan</a>
             <a class="login" href="{{ route('admin.login') }}">Masuk</a>
         </nav>
@@ -34,7 +35,7 @@
             <div class="hero-row">
                 <div class="hero-text">
                     <p>Bikin halaman menu untuk tokomu. Pelanggan pilih sendiri, kamu terima pesanan yang sudah lengkap: menu, pilihan, alamat, dan totalnya.</p>
-                    <a class="btn" href="#daftar">Daftarkan toko</a>
+                    <a class="btn" href="{{ route('register') }}">Buat toko gratis</a>
                     @if($stores->isNotEmpty())<a class="btn btn-plain" href="{{ $stores->first()['url'] }}">Lihat toko {{ $stores->first()['name'] }}</a>@endif
                 </div>
                 <img class="phone" src="/assets/landing/ceria.webp" width="600" height="1231" alt="Halaman menu toko Chagow di ponsel">
@@ -105,11 +106,34 @@
             </dl>
         </section>
 
+        <section class="pricing wrap" id="harga">
+            <h2>Mulai gratis, upgrade kalau butuh.</h2>
+            <p class="lead">Semua toko langsung dapat halaman menu online, keranjang, dan checkout WhatsApp. <a href="{{ route('pages.pricing') }}">Lihat detail paket →</a></p>
+            <div class="pricing-grid">
+                @foreach(config('plans') as $plan)
+                    <article class="plan-card @if($plan['popular']) is-popular @endif">
+                        <div class="plan-head">
+                            <span class="plan-badge">{{ $plan['badge'] }}</span>
+                            <h3>{{ $plan['name'] }}</h3>
+                            <p class="plan-price"><strong>{{ $plan['price_label'] }}</strong><span>{{ $plan['period'] }}</span></p>
+                            <p class="plan-desc">{{ $plan['description'] }}</p>
+                        </div>
+                        <ul class="plan-features">
+                            @foreach($plan['features'] as $feature)
+                                <li>{{ $feature }}</li>
+                            @endforeach
+                        </ul>
+                        <a class="btn plan-cta" href="{{ route('register', ['plan' => $plan['id']]) }}">{{ $plan['cta'] }}</a>
+                    </article>
+                @endforeach
+            </div>
+        </section>
+
         <section class="apply" id="daftar">
             <div class="wrap">
                 <div>
-                    <h2>Daftarkan tokomu.</h2>
-                    <p>Isi tiga hal ini. Kami hubungi lewat WhatsApp, siapkan tokonya, lalu kirim akun untuk masuk.</p>
+                    <h2>Butuh dibantu tim kami?</h2>
+                    <p>Atau langsung <a href="{{ route('register') }}" style="color:#ffce1f;font-weight:700;">buat toko sendiri sekarang</a>. Kalau mau dibantu setup, isi tiga hal ini dan kami hubungi lewat WhatsApp.</p>
                 </div>
                 @if(session('applied'))
                     <div class="done" role="status"><strong>Sip, {{ session('applied') }} sudah tercatat.</strong>Kami akan menghubungimu lewat WhatsApp.</div>
@@ -136,6 +160,7 @@
     <footer class="wrap">
         <span>{{ config('platform.name') }}, {{ now()->year }}</span>
         <nav class="footer-links" aria-label="Tautan informasi">
+            <a href="{{ route('pages.pricing') }}">Harga</a>
             <a href="{{ route('pages.faq') }}">Bantuan &amp; FAQ</a>
             <a href="{{ route('pages.terms') }}">Syarat &amp; Ketentuan</a>
             <a href="{{ route('pages.privacy') }}">Kebijakan Privasi</a>

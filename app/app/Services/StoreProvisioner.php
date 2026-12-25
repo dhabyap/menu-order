@@ -63,14 +63,48 @@ class StoreProvisioner
             $store = Store::create(['slug' => $data['slug'], 'name' => $data['name'], 'active' => true]);
             $password = $this->addAdmin($store, $data['email']);
 
-            $previous = CurrentStore::check();
-            CurrentStore::set($store);
-            CurrentStore::putSetting('store_name', $data['name']);
-            CurrentStore::putSetting('whatsapp', $data['whatsapp'] ?? '');
-            CurrentStore::set($previous);
+            $this->seedStoreSettings($store, $data['name'], $data['whatsapp'] ?? '');
 
             return [$store, $password];
         });
+    }
+
+    /**
+     * Self-service store registration with owner-chosen password.
+     *
+     * @param  array{slug: string, name: string, email: string, password: string, whatsapp?: ?string}  $data
+     * @return array{0: Store, 1: Admin}
+     */
+    public function register(array $data): array
+    {
+        return DB::transaction(function () use ($data) {
+            $store = Store::create([
+                'slug' => $data['slug'],
+                'name' => $data['name'],
+                'active' => true,
+                'show_on_landing' => true,
+            ]);
+
+            $admin = Admin::create([
+                'store_id' => $store->id,
+                'email' => $data['email'],
+                'password' => $data['password'],
+                'last_login_at' => now(),
+            ]);
+
+            $this->seedStoreSettings($store, $data['name'], $data['whatsapp'] ?? '');
+
+            return [$store, $admin];
+        });
+    }
+
+    private function seedStoreSettings(Store $store, string $name, string $whatsapp): void
+    {
+        $previous = CurrentStore::check();
+        CurrentStore::set($store);
+        CurrentStore::putSetting('store_name', $name);
+        CurrentStore::putSetting('whatsapp', $whatsapp);
+        CurrentStore::set($previous);
     }
 
     public function addAdmin(Store $store, string $email): string

@@ -2,13 +2,17 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Admin;
 use App\Models\Store;
 use App\Models\StoreApplication;
+use App\Notifications\NewStoreApplicationNotification;
 use App\Services\EventLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
+use Throwable;
 
 /**
  * The public front page of the platform.
@@ -77,9 +81,27 @@ class LandingController extends Controller
                 $data,
             );
             EventLogger::success('platform.application_received', ['subject_type' => 'store_application', 'subject_id' => $application->id]);
+
+            if ($application->wasRecentlyCreated) {
+                try {
+                    $platformAdmins = Admin::where('is_platform', true)->get();
+                    if ($platformAdmins->isNotEmpty()) {
+                        Notification::send($platformAdmins, new NewStoreApplicationNotification($application));
+                    }
+                } catch (Throwable) {
+                    // Mail failure must not break public application submission.
+                }
+            }
         }
 
         return redirect('/#daftar')->with('applied', $data['store_name']);
+    }
+
+    public function pricing()
+    {
+        return view('pages.pricing', [
+            'plans' => config('plans'),
+        ]);
     }
 
     public function faq()
