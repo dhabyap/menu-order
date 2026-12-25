@@ -90,4 +90,16 @@ class AdminOrderDetailTest extends TestCase
             ->assertOk()
             ->assertJsonCount(1, 'items');
     }
+
+    public function test_order_detail_links_to_the_map(): void
+    {
+        $this->actingAs($this->admin(), 'admin');
+        $base = 'https://www.google.com/maps/search/?api=1&query=';
+
+        $this->getJson('/admin/orders/'.$this->seedOrder())->assertJsonPath('map_url', $base.'Jl.%20Mawar%20No.%205');
+        $this->getJson('/admin/orders/'.$this->seedOrder(['code' => 'RT-B', 'delivery_lat' => -6.9, 'delivery_lon' => 107.6]))
+            ->assertJsonPath('map_url', fn ($url) => str_starts_with($url, $base.'-6.9'));
+        $this->getJson('/admin/orders/'.$this->seedOrder(['code' => 'RT-C', 'address' => null, 'service' => 'Ambil Sendiri']))
+            ->assertJsonPath('map_url', null);
+    }
 }

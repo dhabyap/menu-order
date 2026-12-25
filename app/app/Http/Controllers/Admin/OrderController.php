@@ -111,10 +111,25 @@ class OrderController extends Controller
             'next' => OrderStatus::NEXT[$order->status] ?? null,
             'can_cancel' => OrderStatus::canTransition($order->status, OrderStatus::CANCELLED),
             'chat_url' => app(WhatsAppLinkService::class)->customerUrl($order),
+            'map_url' => $this->mapUrl($order),
             'items' => is_array($items) ? $items : [],
+            'created_label' => OrderStatus::time($order->created_at),
+            'status_changed_label' => $order->status_changed_at ? OrderStatus::time($order->status_changed_at) : null,
             'created_at' => $order->created_at,
             'updated_at' => $order->updated_at,
         ]);
+    }
+
+    /**
+     * Map link for a delivery: the picked point when known, else the address.
+     */
+    private function mapUrl(object $order): ?string
+    {
+        $query = $order->delivery_lat !== null && $order->delivery_lon !== null
+            ? "{$order->delivery_lat},{$order->delivery_lon}"
+            : trim((string) $order->address);
+
+        return $query === '' ? null : 'https://www.google.com/maps/search/?api=1&query='.rawurlencode($query);
     }
 
     /**

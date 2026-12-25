@@ -51,8 +51,10 @@ function toast(message, type = 'info') {
         container = document.createElement('div');
         container.id = 'toast-container';
         container.setAttribute('aria-live', 'polite');
-        document.body.appendChild(container);
     }
+    // An open modal covers the rest of the page, so messages go inside it.
+    const host = document.querySelector('dialog[open]') || document.body;
+    if (container.parentElement !== host) host.append(container);
 
     const item = document.createElement('div');
     item.className = 'admin-toast admin-toast--' + type;
@@ -70,6 +72,10 @@ function toast(message, type = 'info') {
     setTimeout(dismiss, type === 'error' ? 6000 : 4000);
 }
 window.toast = toast;
+document.addEventListener('close', (event) => {
+    const container = event.target.querySelector?.('#toast-container');
+    if (container) document.body.append(container);
+}, true);
 
 // Surface server-side flash messages as toasts on page load, and make
 // sure a validation error banner is in view even after scroll restore.
@@ -486,7 +492,7 @@ document.addEventListener('click', async (event) => {
     if (copy) {
         try {
             await navigator.clipboard.writeText(copy.dataset.copy);
-            toast('Tautan toko disalin.', 'success');
+            toast(copy.dataset.copied || 'Tautan toko disalin.', 'success');
         } catch {
             toast(`Salin manual: ${copy.dataset.copy}`);
         }
@@ -641,93 +647,86 @@ const closeOrderDetail = () => {
 
 const resetOrderDetail = () => {
     orderDetailError.hidden = true;
-    orderDetailError.textContent = '';
-    ['code', 'customer', 'phone', 'address', 'service', 'note', 'created', 'updated', 'subtotal', 'fee', 'total']
-        .forEach((id) => { const el = orderDetailField(id); if (el) el.textContent = '—'; });
-    orderDetailField('items-body').replaceChildren();
+    orderDetailField('customer').textContent = 'Memuat pesanan';
+    orderDetailField('meta').textContent = '';
+    orderDetailField('body').hidden = true;
+    orderDetailField('foot').hidden = true;
     document.getElementById('detail-actions').replaceChildren();
-    document.querySelectorAll('.detail-reason').forEach((el) => { el.hidden = true; });
     cancelForm.reset();
     showCancelForm(false);
-    orderDetailField('status').textContent = '—';
-    orderDetailField('status').className = '';
-    orderDetailField('fee-row').hidden = false;
+};
+
+const element = (tag, className, text = '') => {
+    const el = document.createElement(tag);
+    el.className = className;
+    el.textContent = text;
+    return el;
+};
+
+const orderItemRow = (item) => {
+    const row = document.createElement('li');
+    const name = element('span', 'sheet-item-name', item.name || 'Menu');
+    const options = Object.entries(item.options || {}).map(([key, value]) => `${key}: ${value}`).join(' · ');
+    if (options) name.append(element('small', '', options));
+    if (item.note) name.append(element('small', 'sheet-item-note', `Catatan: ${item.note}`));
+
+    const quantity = Number(item.quantity ?? 1);
+    const price = element('span', 'sheet-item-price', formatRupiah(item.subtotal ?? (item.unit_price || 0) * quantity));
+    if (quantity > 1) price.append(element('small', '', `@ ${formatRupiah(item.unit_price)}`));
+
+    row.append(element('span', 'sheet-item-qty', `${quantity}×`), name, price);
+    return row;
 };
 
 const renderOrderDetail = (data) => {
-    orderDetailField('code').textContent = `#${data.code}`;
-    orderDetailField('customer').textContent = data.customer_name || '—';
-    orderDetailField('phone').textContent = data.phone || '—';
-    orderDetailField('address').textContent = data.address || '—';
-    orderDetailField('service').textContent = data.service || '—';
-    orderDetailField('note').textContent = data.note || '—';
-    orderDetailField('created').textContent = formatDateTime(data.created_at);
-    orderDetailField('updated').textContent = formatDateTime(data.updated_at);
+    orderDetailField('customer').textContent = data.customer_name || 'Tanpa nama';
+    orderDetailField('meta').textContent = `#${data.code} · ${data.created_label}`;
+    orderDetailField('status').textContent = data.status_label || data.status;
+    orderDetailField('status').className = `order-status status-${data.status}`;
+    orderDetailField('updated').textContent = data.status_changed_label ? `sejak ${data.status_changed_label.replace(/^(Hari|Kemarin)/, (day) => day.toLowerCase())}` : '';
 
-    const status = orderDetailField('status');
-    status.textContent = data.status_label || data.status;
-    status.className = `order-status status-${data.status}`;
-
-    const body = orderDetailField('items-body');
-    body.replaceChildren();
-    (Array.isArray(data.items) ? data.items : []).forEach((item) => {
-        const options = Object.entries(item.options || {})
-            .map(([key, value]) => `${key}: ${value}`)
-            .join(' · ');
-        const note = item.note ? ` · Catatan: ${item.note}` : '';
-        const name = `${item.name || '—'}${options ? ` (${options})` : ''}${note}`;
-
-        const row = document.createElement('tr');
-        const nameCell = document.createElement('td');
-        nameCell.textContent = name;
-        const priceCell = document.createElement('td');
-        priceCell.textContent = formatRupiah(item.unit_price);
-        const qtyCell = document.createElement('td');
-        qtyCell.textContent = `× ${item.quantity ?? 1}`;
-        const subtotalCell = document.createElement('td');
-        subtotalCell.textContent = formatRupiah(item.subtotal);
-
-        row.append(nameCell, priceCell, qtyCell, subtotalCell);
-        body.append(row);
+    [['reason', data.status_reason], ['note', data.note], ['address', data.address]].forEach(([id, value]) => {
+        orderDetailField(id).textContent = value || '';
+        orderDetailField(`${id}-row`).hidden = !value;
     });
 
-    document.querySelectorAll('.detail-reason').forEach((el) => { el.hidden = !data.status_reason; });
-    orderDetailField('reason').textContent = data.status_reason || '';
+    orderDetailField('items-body').replaceChildren(...(Array.isArray(data.items) ? data.items : []).map(orderItemRow));
+    orderDetailField('subtotal').textContent = formatRupiah(data.subtotal);
+    orderDetailField('fee').textContent = formatRupiah(data.service_fee);
+    orderDetailField('total').textContent = formatRupiah(data.total);
+    orderDetailDialog.querySelectorAll('[data-fee-row]').forEach((el) => { el.hidden = !(Number(data.service_fee) > 0); });
+
+    orderDetailField('service').textContent = data.service || 'Layanan';
+    orderDetailField('phone').textContent = data.phone || 'Nomor tidak diisi';
+    orderDetailField('copy-phone').hidden = !data.phone;
+    orderDetailField('copy-phone').dataset.copy = data.phone || '';
+    orderDetailField('copy-address').dataset.copy = data.address || '';
+    orderDetailField('map').href = data.map_url || '#';
 
     const actions = document.getElementById('detail-actions');
     const button = (tag, className, text, attributes) => {
-        const el = document.createElement(tag);
-        el.className = `button ${className}`;
-        el.textContent = text;
+        const el = element(tag, `button ${className}`, text);
         Object.entries(attributes).forEach(([key, value]) => el.setAttribute(key, value));
         actions.append(el);
         return el;
     };
-    if (data.next) button('button', 'button-primary', data.next.action, { type: 'button', 'data-order-status': data.next.status, 'data-id': data.id });
+    if (data.next) button('button', 'button-primary', `${data.next.action} pesanan`, { type: 'button', 'data-order-status': data.next.status, 'data-id': data.id });
     if (data.chat_url) button('a', 'button-soft', 'Chat WhatsApp', { href: data.chat_url, target: '_blank', rel: 'noopener' });
     if (data.can_cancel) {
         cancelForm.dataset.id = data.id;
         button('button', 'button-danger', 'Batalkan', { type: 'button' }).addEventListener('click', () => showCancelForm(true));
     }
 
-    orderDetailField('subtotal').textContent = formatRupiah(data.subtotal);
-    orderDetailField('total').textContent = formatRupiah(data.total);
-
-    const hasFee = Number(data.service_fee) > 0;
-    orderDetailField('fee-row').hidden = !hasFee;
-    orderDetailField('fee-label').textContent = data.service === 'Antar' ? 'Ongkir antar' : 'Ongkir';
-    orderDetailField('fee').textContent = formatRupiah(data.service_fee);
+    orderDetailField('body').hidden = false;
+    orderDetailField('body').scrollTop = 0;
+    orderDetailField('foot').hidden = !actions.childElementCount;
 };
 
-const formatDateTime = (value) => {
-    if (!value) return '—';
-    const date = new Date(String(value).replace(' ', 'T'));
-    return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
-};
-
+let openOrderId = null;
 const openOrderDetail = async (id) => {
     if (!id || !orderDetailDialog) return;
 
+    openOrderId = id;
     resetOrderDetail();
     orderDetailDialog.showModal();
     document.body.classList.add('dialog-open');
@@ -735,10 +734,14 @@ const openOrderDetail = async (id) => {
     try {
         const response = await fetch(`/admin/orders/${id}`, { headers: { Accept: 'application/json' } });
         if (!response.ok) throw new Error('not found');
-        renderOrderDetail(await response.json());
+        const data = await response.json();
+        // A slow answer must not replace the order opened after it.
+        if (openOrderId === id) renderOrderDetail(data);
     } catch (error) {
+        if (openOrderId !== id) return;
+        orderDetailField('customer').textContent = 'Pesanan tidak terbuka';
         orderDetailError.hidden = false;
-        orderDetailError.textContent = 'Gagal memuat detail pesanan.';
+        orderDetailError.textContent = 'Gagal memuat detail pesanan. Periksa koneksi, lalu coba lagi.';
     }
 };
 
