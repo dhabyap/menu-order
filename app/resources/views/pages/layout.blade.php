@@ -14,6 +14,7 @@
         <nav aria-label="Navigasi utama">
             <a href="{{ route('landing') }}#gaya">Gaya</a>
             <a href="{{ route('landing') }}#cara">Cara kerja</a>
+            <a href="{{ route('pages.pricing') }}">Harga</a>
             <a href="{{ route('pages.faq') }}">Bantuan</a>
             <a class="login" href="{{ route('admin.login') }}">Masuk</a>
         </nav>
@@ -35,6 +36,7 @@
         <span>{{ config('platform.name') }}, {{ now()->year }}</span>
         <nav class="footer-links" aria-label="Tautan informasi">
             <a href="{{ route('landing') }}">Halaman depan</a>
+            <a href="{{ route('pages.pricing') }}">Harga</a>
             <a href="{{ route('pages.faq') }}">Bantuan &amp; FAQ</a>
             <a href="{{ route('pages.terms') }}">Syarat &amp; Ketentuan</a>
             <a href="{{ route('pages.privacy') }}">Kebijakan Privasi</a>

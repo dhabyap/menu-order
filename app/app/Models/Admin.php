@@ -24,6 +24,7 @@ class Admin extends Authenticatable implements CanResetPassword
         'store_id',
         'is_platform',
         'email',
+        'email_verified_at',
         'password',
         'last_login_at',
         'remember_token',
@@ -36,9 +37,22 @@ class Admin extends Authenticatable implements CanResetPassword
 
     protected $casts = [
         'password' => 'hashed',
+        'email_verified_at' => 'datetime',
         'last_login_at' => 'datetime',
         'is_platform' => 'boolean',
     ];
+
+    public function hasVerifiedEmail(): bool
+    {
+        return $this->email_verified_at !== null;
+    }
+
+    public function markEmailAsVerified(): bool
+    {
+        return $this->forceFill([
+            'email_verified_at' => $this->freshTimestamp(),
+        ])->save();
+    }
 
     public function store(): BelongsTo
     {

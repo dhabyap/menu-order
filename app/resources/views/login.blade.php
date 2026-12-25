@@ -50,6 +50,7 @@
                     <button class="submit-button" type="submit">Masuk ke Dashboard <span aria-hidden="true">→</span></button>
                 </form>
                 <p class="secure-note"><span aria-hidden="true">◈</span> Halaman ini hanya dapat diakses oleh pengelola.</p>
+                <p class="secure-note">Belum punya toko? <a class="forgot-link" href="{{ route('register') }}">Daftar gratis sekarang</a></p>
             </section>
         </div>
     </main>

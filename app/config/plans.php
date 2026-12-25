@@ -1,0 +1,55 @@
+<?php
+
+return [
+    [
+        'id' => 'starter',
+        'name' => 'Starter',
+        'badge' => 'Gratis selamanya',
+        'price_label' => 'Rp0',
+        'period' => '/ bulan',
+        'description' => 'Cocok untuk warung atau kedai yang baru mulai menerima pesanan lewat tautan.',
+        'cta' => 'Buat Toko Gratis',
+        'popular' => false,
+        'features' => [
+            '1 halaman toko dengan alamat unik',
+            'Hingga 20 menu & opsi racikan',
+            'Checkout langsung ke WhatsApp',
+            'Tautan pelacakan status pesanan',
+            'Tema Ceria siap pakai',
+        ],
+    ],
+    [
+        'id' => 'pro',
+        'name' => 'Pro',
+        'badge' => 'Paling populer',
+        'price_label' => 'Rp49.000',
+        'period' => '/ bulan',
+        'description' => 'Untuk kafe dan usaha kuliner yang ingin tampil beda dengan fitur operasional lengkap.',
+        'cta' => 'Coba Gratis 14 Hari',
+        'popular' => true,
+        'features' => [
+            'Menu & kategori tanpa batas',
+            'Semua tema: Ceria, Butik, dan Malam',
+            'Ongkos kirim otomatis berbasis jarak (km)',
+            'Rekap & export pesanan ke CSV/Excel',
+            'Opsi sembunyikan toko dari direktori publik',
+        ],
+    ],
+    [
+        'id' => 'bisnis',
+        'name' => 'Bisnis',
+        'badge' => 'Untuk tim & cabang',
+        'price_label' => 'Rp99.000',
+        'period' => '/ bulan',
+        'description' => 'Untuk usaha dengan beberapa kasir, volume order tinggi, dan kebutuhan branding khusus.',
+        'cta' => 'Daftar Paket Bisnis',
+        'popular' => false,
+        'features' => [
+            'Semua fitur paket Pro',
+            'Multi-akun admin (Owner & Kasir)',
+            'Prioritas bantuan setup lewat WhatsApp',
+            'Siap dukungan domain sendiri',
+            'Log aktivitas & audit keamanan lengkap',
+        ],
+    ],
+];
