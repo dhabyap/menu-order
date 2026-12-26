@@ -50,9 +50,10 @@
                         <label for="preset">Jenis usaha / tampilan awal</label>
                         <select id="preset" name="preset" class="select-input">
                             @foreach($presets as $key => $preset)
-                                <option value="{{ $key }}" @selected(old('preset', 'umum') === $key)>{{ $preset['label'] }} — {{ $preset['description'] }}</option>
+                                <option value="{{ $key }}" data-desc="{{ $preset['description'] }}" @selected(old('preset', 'umum') === $key)>{{ $preset['label'] }}</option>
                             @endforeach
                         </select>
+                        <p class="slug-preview" id="preset-desc">{{ $presets[old('preset', 'umum')]['description'] ?? '' }}</p>
                     </div>
 
                     <div class="field">
@@ -116,6 +117,14 @@
                 customSlug = slugInput.value !== '';
                 renderPreview();
             });
+
+            const presetSelect = document.getElementById('preset');
+            const presetDesc = document.getElementById('preset-desc');
+            if (presetSelect && presetDesc) {
+                presetSelect.addEventListener('change', () => {
+                    presetDesc.textContent = presetSelect.selectedOptions[0]?.dataset.desc || '';
+                });
+            }
         })();
     </script>
 </body>
