@@ -17,6 +17,7 @@ return [
             'csv_export' => false,
             'distance_delivery' => false,
             'allow_hide_from_landing' => false,
+            'custom_domain' => false,
             'max_admins' => 1,
         ],
         'features' => [
@@ -43,6 +44,7 @@ return [
             'csv_export' => true,
             'distance_delivery' => true,
             'allow_hide_from_landing' => true,
+            'custom_domain' => false,
             'max_admins' => 3,
         ],
         'features' => [
@@ -69,6 +71,7 @@ return [
             'csv_export' => true,
             'distance_delivery' => true,
             'allow_hide_from_landing' => true,
+            'custom_domain' => true,
             'max_admins' => 10,
         ],
         'features' => [

@@ -25,6 +25,7 @@ class Store extends Model
 
     protected $fillable = [
         'slug',
+        'custom_domain',
         'name',
         'active',
         'show_on_landing',
@@ -74,8 +75,39 @@ class Store extends Model
             ->first();
     }
 
+    public static function resolveFromHost(string $host): ?self
+    {
+        $normalized = strtolower(trim($host));
+        if ($normalized === '') {
+            return null;
+        }
+
+        $byCustomDomain = static::query()
+            ->where('active', true)
+            ->where('custom_domain', $normalized)
+            ->first();
+
+        if ($byCustomDomain) {
+            return $byCustomDomain;
+        }
+
+        $platformDomain = strtolower(trim((string) config('platform.domain')));
+        if ($platformDomain !== '' && str_ends_with($normalized, '.'.$platformDomain)) {
+            $sub = substr($normalized, 0, -strlen('.'.$platformDomain));
+            if ($sub !== '' && ! in_array($sub, self::RESERVED_SLUGS, true) && preg_match('/^'.self::SLUG_PATTERN.'$/D', $sub)) {
+                return static::query()->where('active', true)->where('slug', $sub)->first();
+            }
+        }
+
+        return null;
+    }
+
     public function url(string $path = ''): string
     {
+        if (is_string($this->custom_domain) && $this->custom_domain !== '') {
+            return 'https://'.$this->custom_domain.$path;
+        }
+
         return url('/'.$this->slug.$path);
     }
 }

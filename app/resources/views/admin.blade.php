@@ -15,6 +15,7 @@
 @if(auth('admin')->user()->isPlatformAdmin())
 <div class="platform-bar"><span>Kamu sedang di dashboard <strong>{{ $storeName }}</strong> sebagai admin platform.</span><a href="{{ route('platform.index') }}">Kembali ke semua toko</a></div>
 @endif
+@php($isCashier = auth('admin')->user()->isCashier())
 <div class="shell">
     @include('admin.partials.header')
 
@@ -22,9 +23,13 @@
         <button class="tab-link active" type="button" data-tab="ringkasan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13h6V4H4zM14 20h6V4h-6zM4 20h6v-3H4z"/></svg><span>Ringkasan</span></button>
         <button class="tab-link" type="button" data-tab="pesanan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg><span>Pesanan</span><span class="tab-count" data-pending-count title="Pesanan menunggu" @if(! $overview['counts']['pending']) hidden @endif>{{ $overview['counts']['pending'] }}</span></button>
         <button class="tab-link" type="button" data-tab="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21v-7M17 14c-2 0-3-2-3-5s1-6 3-6z"/></svg><span>Menu</span></button>
-        <button class="tab-link" type="button" data-tab="kategori"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Kategori</span></button>
-        <button class="tab-link" type="button" data-tab="pengaturan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span class="label-wide">Pengaturan</span><span class="label-narrow">Atur</span></button>
-        <button class="tab-link" type="button" data-tab="langganan"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/></svg><span>Paket</span></button>
+        @unless($isCashier)
+            <button class="tab-link" type="button" data-tab="kategori"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Kategori</span></button>
+        @endunless
+        <button class="tab-link" type="button" data-tab="pengaturan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span class="label-wide">{{ $isCashier ? 'Akun' : 'Pengaturan' }}</span><span class="label-narrow">{{ $isCashier ? 'Akun' : 'Atur' }}</span></button>
+        @unless($isCashier)
+            <button class="tab-link" type="button" data-tab="langganan"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/></svg><span>Paket</span></button>
+        @endunless
     </nav>
 
     <main class="admin-shell">
@@ -42,7 +47,9 @@
                     <h2 id="tab-menu-title">Menu toko</h2>
                     <p>Kelola harga, ketersediaan, dan pilihan pelanggan.</p>
                 </div>
-                <button class="button button-primary" type="button" id="open-add-menu"><span aria-hidden="true">＋</span> Tambah menu</button>
+                @unless($isCashier)
+                    <button class="button button-primary" type="button" id="open-add-menu"><span aria-hidden="true">＋</span> Tambah menu</button>
+                @endunless
             </div>
             <div class="menu-toolbar">
                 <label class="menu-search" for="products-search"><span aria-hidden="true">⌕</span><input id="products-search" type="search" placeholder="Cari nama atau kategori menu" autocomplete="off"><kbd>Ctrl K</kbd></label>
@@ -58,6 +65,7 @@
             <p class="menu-result-count" id="menu-result-count" aria-live="polite">{{ $products->count() }} menu</p>
         </section>
 
+        @unless($isCashier)
         <section class="panel tab-panel" data-tab="kategori" aria-labelledby="tab-categories-title">
             <div class="panel-heading" id="tab-categories-head">
                 <div>
@@ -72,6 +80,7 @@
                 @include('admin.partials.categories', ['categories' => $categories ?? []])
             </div>
         </section>
+        @endunless
 
         <section class="panel tab-panel" data-tab="pesanan" aria-labelledby="tab-orders-title">
             <div class="panel-heading" id="tab-orders-head">
@@ -79,7 +88,9 @@
                     <h2 id="tab-orders-title">Riwayat Pesanan</h2>
                     <p>Tekan Proses saat mulai dibuat, lalu Selesaikan setelah diterima pelanggan.</p>
                 </div>
-                <a class="button button-soft" href="{{ route('admin.orders.export') }}" download>Unduh CSV</a>
+                @unless($isCashier)
+                    <a class="button button-soft" href="{{ route('admin.orders.export') }}" download>Unduh CSV</a>
+                @endunless
             </div>
             <div class="menu-workspace">
                 <div class="status-tabs" role="group" aria-label="Filter status pesanan">
@@ -114,16 +125,25 @@
         <section class="panel tab-panel" data-tab="pengaturan" aria-labelledby="tab-settings-title">
             <div class="panel-heading" id="tab-settings-head">
                 <div>
-                    <h2 id="tab-settings-title">Pengaturan Toko</h2>
-                    <p>Informasi ini digunakan pada halaman katalog dan saat pelanggan membuat pesanan.</p>
+                    <h2 id="tab-settings-title">{{ $isCashier ? 'Akun Saya' : 'Pengaturan Toko' }}</h2>
+                    <p>{{ $isCashier ? 'Perbarui email dan kata sandi akun kasir Anda.' : 'Informasi ini digunakan pada halaman katalog dan saat pelanggan membuat pesanan.' }}</p>
                 </div>
-                <button class="button button-soft" type="button" data-go-account>Ganti kata sandi</button>
+                @unless($isCashier)
+                    <button class="button button-soft" type="button" data-go-account>Ganti kata sandi</button>
+                @endunless
             </div>
             <div class="settings-panel">
-                @include('admin.partials.settings', ['hideOwnHeading' => true])
+                @if($isCashier)
+                    <div class="settings-content">
+                        @include('admin.partials.account')
+                    </div>
+                @else
+                    @include('admin.partials.settings', ['hideOwnHeading' => true])
+                @endif
             </div>
         </section>
 
+        @unless($isCashier)
         <section class="panel tab-panel" data-tab="langganan" id="langganan" aria-labelledby="tab-billing-title">
             <div class="panel-heading">
                 <div>
@@ -138,6 +158,7 @@
                 </div>
             </div>
         </section>
+        @endunless
     </main>
 </div>
 @include('admin.partials.order-detail-dialog')

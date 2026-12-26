@@ -45,6 +45,17 @@
                         <input type="hidden" name="delivery_max_km" value="{{ old('delivery_max_km', $settings['delivery_max_km'] ?? 0) }}">
                         <div class="field full"><label for="hero-description">Deskripsi halaman depan</label><textarea id="hero-description" name="hero_description" required maxlength="500">{{ old('hero_description', $settings['hero_description'] ?? 'Telusuri menu yang tersedia dan sesuaikan pilihan sebelum memesan.') }}</textarea></div>
                         <div class="field full"><label for="marketing-badges">Informasi singkat</label><textarea id="marketing-badges" name="marketing_badges" maxlength="1000" placeholder="Jam buka, area layanan, atau informasi toko">{{ old('marketing_badges', $settings['marketing_badges'] ?? '') }}</textarea><span class="field-hint">Satu informasi per baris.</span></div>
+                        <div class="field full">
+                            <label for="custom-domain">Domain sendiri (Custom Domain)</label>
+                            <input id="custom-domain" name="custom_domain" type="text" maxlength="120" placeholder="order.tokokamu.com" value="{{ old('custom_domain', $store->custom_domain ?? '') }}" @disabled(! ($planSummary['custom_domain'] ?? false))>
+                            <span class="field-hint">
+                                @if($planSummary['custom_domain'] ?? false)
+                                    Arahkan CNAME domain Anda ke server platform ini, lalu masukkan domain tanpa https://.
+                                @else
+                                    Tersedia di paket <strong>Bisnis</strong>.
+                                @endif
+                            </span>
+                        </div>
                     </div>
 
                     <div class="form-actions"><button class="button button-primary" type="submit">Simpan Pengaturan</button></div>
@@ -63,6 +74,7 @@
                     });
                 </script>
                 @include('admin.partials.account')
+                @include('admin.partials.team')
 
             </div>
             @if(empty($hideOwnHeading ?? false))

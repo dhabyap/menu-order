@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\PasswordResetController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\RegisterController;
 use App\Http\Controllers\Admin\StoreSettingsController;
+use App\Http\Controllers\Admin\TeamController;
 use App\Http\Controllers\Api\OrderLookupController;
 use App\Http\Controllers\CheckoutSuccessController;
 use App\Http\Controllers\LandingController;
@@ -84,35 +85,39 @@ Route::middleware(['auth:admin', 'platform.admin'])->prefix('platform')->name('p
 
 Route::middleware(['auth:admin', 'admin.store', 'log.activity'])->prefix('admin')->group(function () {
     Route::get('/', [DashboardController::class, 'index']);
-    Route::post('/settings', [StoreSettingsController::class, 'update'])->name('admin.settings.update');
-
     Route::get('/overview', [DashboardController::class, 'overview'])->name('admin.overview');
     Route::get('/orders', [OrderController::class, 'index'])->name('admin.orders.index');
     Route::get('/orders/table', [OrderController::class, 'table'])->name('admin.orders.table');
-    Route::get('/orders/export', [OrderController::class, 'export'])->name('admin.orders.export');
     Route::get('/orders/{id}', [OrderController::class, 'show'])->whereNumber('id')->name('admin.orders.show');
     Route::patch('/orders/{id}/status', [OrderController::class, 'update'])->whereNumber('id')->name('admin.orders.update');
-
-    Route::post('/products', [ProductController::class, 'store'])->name('admin.products.create');
-    Route::put('/products/{id}', [ProductController::class, 'update'])->whereNumber('id')->name('admin.products.update');
     Route::patch('/products/{id}', [ProductController::class, 'toggle'])->whereNumber('id')->name('admin.products.toggle');
-    Route::delete('/products/{id}', [ProductController::class, 'destroy'])->whereNumber('id')->name('admin.products.delete');
-
-    Route::get('/categories', [CategoryController::class, 'index'])->name('admin.categories.index');
-    Route::post('/categories', [CategoryController::class, 'store'])->name('admin.categories.store');
-    Route::put('/categories/{id}', [CategoryController::class, 'update'])->whereNumber('id')->name('admin.categories.update');
-    Route::delete('/categories/{id}', [CategoryController::class, 'destroy'])->whereNumber('id')->name('admin.categories.destroy');
-    Route::post('/categories/merge', [CategoryController::class, 'merge'])->name('admin.categories.merge');
-    Route::patch('/categories/reorder', [CategoryController::class, 'reorder'])->name('admin.categories.reorder');
-
     Route::get('/activity-log', [App\Http\Controllers\Admin\ActivityLogController::class, 'index'])->name('admin.activity-log');
     Route::get('/system-log', [App\Http\Controllers\Admin\ActivityLogController::class, 'systemLog'])->name('admin.system-log');
-    Route::patch('/products/reorder', [ProductController::class, 'reorder'])->name('admin.products.reorder');
 
-    Route::post('/billing/checkout', [BillingController::class, 'checkout'])->name('admin.billing.checkout');
-    Route::post('/billing/invoices/{invoice}/confirm-demo', [BillingController::class, 'confirmDemo'])
-        ->whereNumber('invoice')
-        ->name('admin.billing.confirm-demo');
+    Route::middleware('store.owner')->group(function () {
+        Route::post('/settings', [StoreSettingsController::class, 'update'])->name('admin.settings.update');
+        Route::get('/orders/export', [OrderController::class, 'export'])->name('admin.orders.export');
+
+        Route::post('/products', [ProductController::class, 'store'])->name('admin.products.create');
+        Route::put('/products/{id}', [ProductController::class, 'update'])->whereNumber('id')->name('admin.products.update');
+        Route::delete('/products/{id}', [ProductController::class, 'destroy'])->whereNumber('id')->name('admin.products.delete');
+        Route::patch('/products/reorder', [ProductController::class, 'reorder'])->name('admin.products.reorder');
+
+        Route::get('/categories', [CategoryController::class, 'index'])->name('admin.categories.index');
+        Route::post('/categories', [CategoryController::class, 'store'])->name('admin.categories.store');
+        Route::put('/categories/{id}', [CategoryController::class, 'update'])->whereNumber('id')->name('admin.categories.update');
+        Route::delete('/categories/{id}', [CategoryController::class, 'destroy'])->whereNumber('id')->name('admin.categories.destroy');
+        Route::post('/categories/merge', [CategoryController::class, 'merge'])->name('admin.categories.merge');
+        Route::patch('/categories/reorder', [CategoryController::class, 'reorder'])->name('admin.categories.reorder');
+
+        Route::post('/billing/checkout', [BillingController::class, 'checkout'])->name('admin.billing.checkout');
+        Route::post('/billing/invoices/{invoice}/confirm-demo', [BillingController::class, 'confirmDemo'])
+            ->whereNumber('invoice')
+            ->name('admin.billing.confirm-demo');
+
+        Route::post('/team', [TeamController::class, 'store'])->name('admin.team.store');
+        Route::delete('/team/{id}', [TeamController::class, 'destroy'])->whereNumber('id')->name('admin.team.destroy');
+    });
 });
 
 // Shop pages. Last on purpose: the first segment is any store's slug.

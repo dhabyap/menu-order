@@ -110,6 +110,11 @@ class PlanService
         return $limit === null || $this->productCount($store) < $limit;
     }
 
+    public function maxAdmins(Store $store): int
+    {
+        return (int) ($this->limits($store)['max_admins'] ?? 1);
+    }
+
     public function statusLabel(Store $store): string
     {
         if ($this->hasActiveSubscription($store)) {

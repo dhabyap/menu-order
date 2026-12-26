@@ -18,7 +18,7 @@ class ResolveStore
     {
         $slug = $request->route('store');
         $store = $slug === null
-            ? Store::default()
+            ? (Store::resolveFromHost($request->getHost()) ?? Store::default())
             : Store::query()->where('slug', $slug)->where('active', true)->first();
 
         CurrentStore::set($store);
