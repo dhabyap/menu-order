@@ -71,7 +71,7 @@
 
 <h3 style="margin: 28px 0 12px; font-size: 18px; font-weight: 800;">Riwayat Tagihan</h3>
 <div class="table-scroll">
-    <table class="orders-table">
+    <table class="invoices-table">
         <thead>
             <tr>
                 <th>No. Invoice</th>
@@ -85,16 +85,16 @@
         <tbody>
             @forelse($invoices as $invoice)
                 <tr>
-                    <td><code>{{ $invoice->invoice_number }}</code></td>
-                    <td>{{ ucfirst($invoice->plan) }}</td>
-                    <td>Rp{{ number_format($invoice->amount, 0, ',', '.') }}</td>
-                    <td>{{ strtoupper(str_replace('_', ' ', $invoice->payment_method ?? '-')) }}</td>
-                    <td>
+                    <td data-label="No. Invoice"><code>{{ $invoice->invoice_number }}</code></td>
+                    <td data-label="Paket">{{ ucfirst($invoice->plan) }}</td>
+                    <td data-label="Nominal"><strong>Rp{{ number_format($invoice->amount, 0, ',', '.') }}</strong></td>
+                    <td data-label="Metode">{{ strtoupper(str_replace('_', ' ', $invoice->payment_method ?? '-')) }}</td>
+                    <td data-label="Status">
                         <span class="flag @if($invoice->status === 'failed' || $invoice->status === 'expired') off @endif">
                             {{ ucfirst($invoice->status) }}
                         </span>
                     </td>
-                    <td>{{ $invoice->created_at?->locale('id')->translatedFormat('j M Y, H:i') }}</td>
+                    <td data-label="Tanggal">{{ $invoice->created_at?->locale('id')->translatedFormat('j M Y, H:i') }}</td>
                 </tr>
             @empty
                 <tr>
