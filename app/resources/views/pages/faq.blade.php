@@ -16,15 +16,15 @@
         </article>
         <article class="faq-item">
             <h2>Apakah alamat toko bisa disembunyikan dari halaman depan?</h2>
-            <p>Bisa. Toko tetap dapat dibuka melalui tautan langsung atau kode QR di meja tanpa muncul di direktori halaman depan platform. Hubungi pengelola platform jika ingin menyembunyikan toko dari direktori publik.</p>
+            <p>Bisa. Toko tetap dapat dibuka melalui tautan langsung atau kode QR di toko tanpa muncul di direktori halaman depan platform. Hubungi pengelola platform jika ingin menyembunyikan toko dari direktori publik.</p>
         </article>
         <article class="faq-item">
             <h2>Bagaimana alur pesanan pelanggan?</h2>
-            <p>Pelanggan memilih menu dan racikan di halaman toko, lalu menekan tombol checkout. Rincian pesanan disimpan di dashboard toko dan diteruskan ke WhatsApp toko beserta tautan pelacakan status pesanan.</p>
+            <p>Pelanggan memilih produk dan opsi varian di halaman toko, lalu menekan tombol checkout. Rincian pesanan disimpan di dashboard toko dan diteruskan ke WhatsApp toko beserta tautan pelacakan status pesanan.</p>
         </article>
         <article class="faq-item">
             <h2>Apakah harga dan ongkos kirim dihitung otomatis?</h2>
-            <p>Ya. Harga menu, biaya tambahan opsi racikan, serta ongkos kirim (tarif tetap maupun berbasis jarak) dihitung ulang secara aman di server sebelum pesanan dibuat.</p>
+            <p>Ya. Harga produk, biaya tambahan opsi varian, serta ongkos kirim (tarif tetap maupun berbasis jarak) dihitung ulang secara aman di server sebelum pesanan dibuat.</p>
         </article>
     </div>
 @endsection

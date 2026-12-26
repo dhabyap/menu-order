@@ -417,7 +417,7 @@
         return { category, count: items.length, photo: photos[photos.length - 1]?.imageUrl };
       }).filter((t) => t.photo).slice(0, 4);
       box.hidden = tiles.length < 2;
-      box.innerHTML = tiles.map((t) => `<button class="cat-tile" type="button" data-cat="${esc(t.category)}"><span><img src="${esc(t.photo)}" alt="" loading="lazy"></span>${esc(capitalize(t.category))}<small>${t.count} menu</small></button>`).join("");
+      box.innerHTML = tiles.map((t) => `<button class="cat-tile" type="button" data-cat="${esc(t.category)}"><span><img src="${esc(t.photo)}" alt="" loading="lazy"></span>${esc(capitalize(t.category))}<small>${t.count} item</small></button>`).join("");
       box.querySelectorAll("[data-cat]").forEach((b) => {
         b.onclick = () => {
           activeCategory = b.dataset.cat;
@@ -471,7 +471,7 @@
       if (tools) tools.hidden = products.length === 0;
 
       const count = document.getElementById("catalogCount");
-      if (count) count.textContent = `${filtered.length} menu`;
+      if (count) count.textContent = `${filtered.length} item`;
       const heading = document.querySelector(".catalog-section-heading");
       if (heading) heading.hidden = products.length === 0;
 
@@ -479,17 +479,17 @@
         const isOwnerViewing = Boolean(document.querySelector(".admin-bar"));
         if (!products.length) {
           grid.innerHTML = `<div class="catalog-empty" role="status">
-      <div class="catalog-empty-mark" aria-hidden="true">☕</div>
-      <b>${isOwnerViewing ? "Tokomu Siap Diisi Menu" : "Menu Sedang Disiapkan"}</b>
-      <p>${isOwnerViewing ? "Tambahkan menu pertama beserta foto dan harga agar pelanggan bisa langsung memesan lewat WhatsApp." : "Pemilik toko sedang menyiapkan daftar menu terbaiknya. Cek lagi sebentar lagi ya!"}</p>
-      ${isOwnerViewing ? '<div class="catalog-empty-actions"><a class="hero-action-primary" href="/admin?tab=menu">＋ Tambah Menu Pertama</a><a class="btn-sec-action" href="/admin?tab=pengaturan">Atur Profil &amp; Lokasi</a></div>' : ""}
+      <div class="catalog-empty-mark" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1-5h16l1 5"/><path d="M5 9v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9"/><path d="M9 21V13h6v8"/></svg></div>
+      <b>${isOwnerViewing ? "Tokomu Siap Diisi Produk" : "Katalog Sedang Disiapkan"}</b>
+      <p>${isOwnerViewing ? "Tambahkan produk atau menu pertama beserta foto dan harga agar pelanggan bisa langsung memesan lewat WhatsApp." : "Pemilik toko sedang menyiapkan daftar produk terbaiknya. Cek lagi sebentar lagi ya!"}</p>
+      ${isOwnerViewing ? '<div class="catalog-empty-actions"><a class="hero-action-primary" href="/admin?tab=menu">＋ Tambah Produk Pertama</a><a class="btn-sec-action" href="/admin?tab=pengaturan">Atur Profil &amp; Lokasi</a></div>' : ""}
     </div>`;
         } else {
           grid.innerHTML = `<div class="catalog-empty" role="status">
       <div class="catalog-empty-mark" aria-hidden="true">⌕</div>
-      <b>Menu Tidak Ditemukan</b>
+      <b>Produk Tidak Ditemukan</b>
       <p>Coba kata kunci lain atau reset pencarian dan kategori.</p>
-      <button class="btn-sec-action" type="button" onclick="resetCatalog()">Tampilkan Semua Menu</button>
+      <button class="btn-sec-action" type="button" onclick="resetCatalog()">Tampilkan Semua Produk</button>
     </div>`;
         }
         return;

@@ -8,7 +8,7 @@ return [
         'price' => 0,
         'price_label' => 'Rp0',
         'period' => '/ bulan',
-        'description' => 'Cocok untuk warung atau kedai yang baru mulai menerima pesanan lewat tautan.',
+        'description' => 'Cocok untuk toko atau usaha yang baru mulai menerima pesanan lewat tautan.',
         'cta' => 'Buat Toko Gratis',
         'popular' => false,
         'limits' => [
@@ -21,7 +21,7 @@ return [
         ],
         'features' => [
             '1 halaman toko dengan alamat unik',
-            'Hingga 20 menu & opsi racikan',
+            'Hingga 20 produk & opsi varian',
             'Checkout langsung ke WhatsApp',
             'Tautan pelacakan status pesanan',
             'Tema Ceria siap pakai',
@@ -34,7 +34,7 @@ return [
         'price' => 49000,
         'price_label' => 'Rp49.000',
         'period' => '/ bulan',
-        'description' => 'Untuk kafe dan usaha kuliner yang ingin tampil beda dengan fitur operasional lengkap.',
+        'description' => 'Untuk usaha dan brand yang ingin tampil beda dengan fitur operasional lengkap.',
         'cta' => 'Coba Gratis 14 Hari',
         'popular' => true,
         'limits' => [
@@ -46,7 +46,7 @@ return [
             'max_admins' => 3,
         ],
         'features' => [
-            'Menu & kategori tanpa batas',
+            'Produk & kategori tanpa batas',
             'Semua tema: Ceria, Butik, dan Malam',
             'Ongkos kirim otomatis berbasis jarak (km)',
             'Rekap & export pesanan ke CSV/Excel',

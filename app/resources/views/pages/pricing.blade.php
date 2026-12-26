@@ -1,6 +1,6 @@
 @extends('pages.layout')
 @section('title', 'Harga & Paket')
-@section('description', 'Pilihan paket '.config('platform.name').' untuk warung, kafe, hingga usaha kuliner multi-cabang.')
+@section('description', 'Pilihan paket '.config('platform.name').' untuk UMKM, toko online, kafe, hingga usaha multi-cabang.')
 @section('heading', 'Harga & Paket')
 @section('subheading', 'Mulai gratis tanpa kartu kredit. Upgrade kapan saja saat tokomu makin ramai.')
 
