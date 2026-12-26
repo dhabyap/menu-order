@@ -105,6 +105,15 @@ html[data-theme] .products .cat-heading:not(:first-child) { margin-top: 28px; }
 [data-theme="ceria"] :is(.hero-action-primary, .hero-action-secondary) { justify-content: center; min-height: 60px; font: 400 21px/1 var(--display); }
 [data-theme="ceria"] .hero-badges { display: none; }
 [data-theme="ceria"] .hero::after { z-index: 1; }
+[data-theme="ceria"] .hero.no-photos {
+  grid-template: "status" "head" "text" "acts" / minmax(0, 1fr);
+  justify-items: center;
+  gap: 16px;
+  padding: 40px 0 48px;
+}
+[data-theme="ceria"] .hero.no-photos h1 { font-size: clamp(44px, calc(var(--w) / (var(--chars, 16) * 0.56)), 112px); }
+[data-theme="ceria"] .hero.no-photos p { max-width: 50ch; text-align: center; }
+[data-theme="ceria"] .hero.no-photos .hero-actions { flex-direction: row; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
 
 [data-theme="ceria"] .ticker { --band: var(--brand); padding: 36px 0 18px; color: #fff; font: 400 26px/1.2 var(--display); }
 [data-theme="ceria"] .ticker span::after { content: ""; width: 14px; height: 14px; margin: 0 28px; border-radius: 50%; background: var(--accent); }
@@ -211,6 +220,10 @@ html[data-theme] .products .cat-heading:not(:first-child) { margin-top: 28px; }
 [data-theme="butik"] .hero-photos { display: block; align-self: stretch; height: auto; margin-right: calc((min(100vw, 1240px) - 100vw) / 2 - 24px); }
 [data-theme="butik"] .hero-photo { display: none; }
 [data-theme="butik"] .hero-photo:first-child { display: block; width: 100%; height: 100%; border-radius: 0; }
+[data-theme="butik"] .hero.no-photos { grid-template-columns: minmax(0, 1fr); min-height: 0; padding: 56px 0; text-align: center; }
+[data-theme="butik"] .hero.no-photos .hero-copy { max-width: 680px; margin-inline: auto; padding: 0; }
+[data-theme="butik"] .hero.no-photos p { margin-inline: auto; }
+[data-theme="butik"] .hero.no-photos .hero-actions { justify-content: center; }
 [data-theme="butik"] .hero-photo img { position: absolute; inset: 0; }
 [data-theme="butik"] .hero-photo > span { left: 0; bottom: 0; padding: 18px 28px 14px; border-radius: 0; font: 400 24px/1.2 var(--display); }
 [data-theme="butik"] .hero-photo b { font: 600 15px/1.5 "Plus Jakarta Sans", sans-serif; }
@@ -286,6 +299,10 @@ html[data-theme] .products .cat-heading:not(:first-child) { margin-top: 28px; }
 [data-theme="malam"] .card-stepper button:hover { background: rgba(255, 255, 255, 0.25); }
 [data-theme="malam"] .cart-count-badge { background: var(--on-accent); color: var(--accent); }
 [data-theme="malam"] .hero { --band: var(--night); display: flex; align-items: flex-end; min-height: min(760px, 88vh); padding: 40px 0 44px; color: #fff; isolation: isolate; }
+[data-theme="malam"] .hero.no-photos { min-height: 0; padding: 56px 0; justify-content: center; text-align: center; }
+[data-theme="malam"] .hero.no-photos .hero-copy { width: min(720px, 100%); margin-inline: auto; }
+[data-theme="malam"] .hero.no-photos p { margin-inline: auto; }
+[data-theme="malam"] .hero.no-photos .hero-actions { justify-content: center; }
 [data-theme="malam"] .hero::after { display: none; }
 [data-theme="malam"] .hero-copy { position: relative; z-index: 2; width: min(760px, 66%); pointer-events: none; }
 [data-theme="malam"] .hero-copy a { pointer-events: auto; }
@@ -337,6 +354,8 @@ html[data-theme] .products .cat-heading:not(:first-child) { margin-top: 28px; }
 [data-theme="malam"] .product-badge { color: #231815; }
 [data-theme="malam"] .product-badge--bestseller { background: var(--accent); color: var(--on-accent); }
 [data-theme="malam"] .prod-initial { color: var(--accent); }
+[data-theme="malam"] .catalog-empty { background: var(--surface2); border-color: var(--line); }
+[data-theme="malam"] .catalog-empty-actions .btn-sec-action { background: transparent; border-color: var(--line); color: var(--ink); }
 [data-theme="malam"] .order-guide { --band: var(--surface2); }
 [data-theme="malam"] .store-origin-map { color: var(--accent); }
 [data-theme="malam"] .site-footer { --band: #0a0807; }

@@ -56,7 +56,7 @@
     <!-- Public Customer View -->
     <main id="viewPublic">
       <!-- Hero Section -->
-      <section class="hero">
+      <section class="hero no-photos">
         <div class="hero-copy">
           <span class="badge-open" id="statusBadge" aria-live="polite">Pesan online</span>
           <h1 id="heroHeading" style="--chars:{{ max(6, mb_strlen($heading)) }};--word:{{ max(5, $longestWord) }}">{{ $heading }}</h1>
@@ -68,7 +68,7 @@
           <div class="hero-badges" id="heroBadges" hidden>
           </div>
         </div>
-        <div class="hero-photos" id="heroPhotos" data-count="3">
+        <div class="hero-photos" id="heroPhotos" data-count="3" hidden>
           <div class="hero-photo"></div><div class="hero-photo"></div><div class="hero-photo"></div>
         </div>
       </section>
@@ -78,13 +78,13 @@
       <section class="cat-tiles" id="categoryTiles" aria-label="Pilih kategori" hidden></section>
 
       <!-- Catalog Sticky Tools -->
-      <section class="catalog-tools" aria-label="Pencarian dan pengurutan menu">
+      <section class="catalog-tools" id="catalogTools" aria-label="Pencarian dan pengurutan menu">
         <div class="search-box">
           <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6" /><path d="M13 13l5 5" /></svg>
           <input type="text" id="searchInput" placeholder="Cari menu" aria-label="Cari menu" />
         </div>
         <label class="catalog-sort-label" for="productSort">Urutkan
-          <select id="productSort" class="catalog-sort">
+          <select id="productSort" class="catalog-sort" aria-label="Urutkan menu">
             <option value="featured">Unggulan</option>
             <option value="name_asc">Nama: A–Z</option>
             <option value="price_asc">Harga: Termurah</option>
