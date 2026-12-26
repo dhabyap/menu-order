@@ -51,17 +51,28 @@
         // The platform's front page offers returning customers their store.
         try { localStorage.setItem("last_store", JSON.stringify({ name: storeName, path: storeBase })); } catch {}
         deliveryFeeConfigured = Number(config.delivery_fee) || 0;
+        const originCard = document.getElementById("storeOriginCard");
         const originName = document.getElementById("storeOriginName");
         const originAddress = document.getElementById("storeOriginAddress");
         const originMap = document.getElementById("storeOriginMap");
         const originMapFrame = document.getElementById("storeOriginMapFrame");
         const originMapEmbed = document.getElementById("storeOriginMapEmbed");
+        const isOwnerViewing = Boolean(document.querySelector(".admin-bar"));
         if (originName) originName.textContent = storeName;
-        if (originAddress) originAddress.textContent = config.store_address || "Alamat toko belum tersedia.";
-        const latitude = Number(config.store_latitude);
-        const longitude = Number(config.store_longitude);
+        const hasAddress = Boolean(config.store_address && String(config.store_address).trim() !== "");
+        const hasLat = config.store_latitude !== null && config.store_latitude !== undefined && String(config.store_latitude).trim() !== "";
+        const hasLng = config.store_longitude !== null && config.store_longitude !== undefined && String(config.store_longitude).trim() !== "";
+        const latitude = hasLat ? Number(config.store_latitude) : NaN;
+        const longitude = hasLng ? Number(config.store_longitude) : NaN;
         const hasCoordinates = Number.isFinite(latitude) && Number.isFinite(longitude)
           && latitude >= -90 && latitude <= 90 && longitude >= -180 && longitude <= 180;
+        const hasMapsUrl = Boolean(config.store_maps_url && String(config.store_maps_url).trim() !== "");
+
+        if (originAddress) {
+          originAddress.textContent = hasAddress
+            ? config.store_address
+            : "Alamat & titik peta toko belum diatur.";
+        }
         if (hasCoordinates && originMapFrame && originMapEmbed) {
           const delta = 0.008;
           const bbox = [longitude - delta, latitude - delta, longitude + delta, latitude + delta].join(",");
@@ -74,9 +85,22 @@
             originMap.href = fallbackUrl;
             originMap.hidden = false;
           }
-        } else if (originMap && config.store_maps_url) {
+        } else if (originMap && hasMapsUrl) {
           originMap.href = config.store_maps_url;
           originMap.hidden = false;
+        } else if (originCard) {
+          if (!hasAddress && !isOwnerViewing) {
+            originCard.hidden = true;
+          } else {
+            originCard.classList.add("is-unconfigured");
+            if (isOwnerViewing && originMap && !hasAddress) {
+              originMap.href = "/admin?tab=pengaturan";
+              originMap.textContent = "Atur alamat & peta toko →";
+              originMap.removeAttribute("target");
+              originMap.removeAttribute("rel");
+              originMap.hidden = false;
+            }
+          }
         }
         document.getElementById("brandTitle").textContent = config.store_name;
         document.getElementById("footerStoreName").textContent = config.store_name;
@@ -393,7 +417,7 @@
         return { category, count: items.length, photo: photos[photos.length - 1]?.imageUrl };
       }).filter((t) => t.photo).slice(0, 4);
       box.hidden = tiles.length < 2;
-      box.innerHTML = tiles.map((t) => `<button class="cat-tile" type="button" data-cat="${esc(t.category)}"><span><img src="${esc(t.photo)}" alt="" loading="lazy"></span>${esc(capitalize(t.category))}<small>${t.count} menu</small></button>`).join("");
+      box.innerHTML = tiles.map((t) => `<button class="cat-tile" type="button" data-cat="${esc(t.category)}"><span><img src="${esc(t.photo)}" alt="" loading="lazy"></span>${esc(capitalize(t.category))}<small>${t.count} item</small></button>`).join("");
       box.querySelectorAll("[data-cat]").forEach((b) => {
         b.onclick = () => {
           activeCategory = b.dataset.cat;
@@ -443,15 +467,31 @@
         featuredSection.hidden = featured.length === 0;
         featuredGrid.innerHTML = featured.map((p) => renderProductCard(p)).join("");
       }
+      const tools = document.getElementById("catalogTools");
+      if (tools) tools.hidden = products.length === 0;
+
       const count = document.getElementById("catalogCount");
-      if (count) count.textContent = `${filtered.length} menu`;
+      if (count) count.textContent = `${filtered.length} item`;
+      const heading = document.querySelector(".catalog-section-heading");
+      if (heading) heading.hidden = products.length === 0;
 
       if (!filtered.length) {
-        grid.innerHTML = `<div class="catalog-empty" role="status">
-      <b>${products.length ? "Menu Tidak Ditemukan" : "Menu Belum Tersedia"}</b>
-      <p>${products.length ? "Coba kata kunci lain atau reset pencarian dan kategori." : "Menu akan tampil di sini setelah pengelola menambahkannya."}</p>
-      ${products.length ? '<button class="btn-sec-action" type="button" onclick="resetCatalog()">Tampilkan Semua Menu</button>' : ""}
+        const isOwnerViewing = Boolean(document.querySelector(".admin-bar"));
+        if (!products.length) {
+          grid.innerHTML = `<div class="catalog-empty" role="status">
+      <div class="catalog-empty-mark" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1-5h16l1 5"/><path d="M5 9v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9"/><path d="M9 21V13h6v8"/></svg></div>
+      <b>${isOwnerViewing ? "Tokomu Siap Diisi Produk" : "Katalog Sedang Disiapkan"}</b>
+      <p>${isOwnerViewing ? "Tambahkan produk atau menu pertama beserta foto dan harga agar pelanggan bisa langsung memesan lewat WhatsApp." : "Pemilik toko sedang menyiapkan daftar produk terbaiknya. Cek lagi sebentar lagi ya!"}</p>
+      ${isOwnerViewing ? '<div class="catalog-empty-actions"><a class="hero-action-primary" href="/admin?tab=menu">＋ Tambah Produk Pertama</a><a class="btn-sec-action" href="/admin?tab=pengaturan">Atur Profil &amp; Lokasi</a></div>' : ""}
     </div>`;
+        } else {
+          grid.innerHTML = `<div class="catalog-empty" role="status">
+      <div class="catalog-empty-mark" aria-hidden="true">⌕</div>
+      <b>Produk Tidak Ditemukan</b>
+      <p>Coba kata kunci lain atau reset pencarian dan kategori.</p>
+      <button class="btn-sec-action" type="button" onclick="resetCatalog()">Tampilkan Semua Produk</button>
+    </div>`;
+        }
         return;
       }
 

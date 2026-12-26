@@ -5,15 +5,23 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreSettingsRequest;
 use App\Services\EventLogger;
+use App\Services\PlanService;
 use App\Services\ProductImageService;
 use App\Support\CurrentStore;
 use Illuminate\Support\Facades\Storage;
 
 class StoreSettingsController extends Controller
 {
-    public function update(StoreSettingsRequest $request, ProductImageService $images)
+    public function update(StoreSettingsRequest $request, ProductImageService $images, PlanService $plans)
     {
         $data = $request->validated();
+        $store = CurrentStore::get();
+
+        if (! empty($data['theme']) && ! $plans->canUseTheme($store, $data['theme'])) {
+            return back()->withInput()->withErrors([
+                'theme' => 'Tema '.$data['theme'].' tersedia di paket Pro dan Bisnis. Silakan upgrade di tab Paket & Tagihan.',
+            ]);
+        }
 
         // Auto-generate Google Maps embed URL when coordinates are supplied but the URL is empty.
         $lat = $data['store_latitude'] ?? null;

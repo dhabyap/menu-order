@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * One tenant: a shop with its own catalogue, orders, settings and admins.
@@ -18,12 +19,45 @@ class Store extends Model
 
     public const SLUG_PATTERN = '[a-z0-9]+(?:-[a-z0-9]+)*';
 
-    protected $fillable = ['slug', 'name', 'active', 'show_on_landing'];
+    protected $attributes = [
+        'plan' => 'starter',
+    ];
+
+    protected $fillable = [
+        'slug',
+        'name',
+        'active',
+        'show_on_landing',
+        'plan',
+        'trial_ends_at',
+        'subscription_ends_at',
+    ];
 
     protected $casts = [
         'active' => 'boolean',
         'show_on_landing' => 'boolean',
+        'trial_ends_at' => 'datetime',
+        'subscription_ends_at' => 'datetime',
     ];
+
+    protected static function booted(): void
+    {
+        static::creating(function (Store $store): void {
+            if (! array_key_exists('trial_ends_at', $store->getAttributes()) && ($store->plan ?? 'starter') === 'starter') {
+                $store->trial_ends_at = now()->addDays((int) config('platform.trial_days', 14));
+            }
+        });
+    }
+
+    public function subscriptions(): HasMany
+    {
+        return $this->hasMany(StoreSubscription::class);
+    }
+
+    public function invoices(): HasMany
+    {
+        return $this->hasMany(StoreInvoice::class);
+    }
 
     /**
      * The store behind addresses that predate multi-store: "/", old tracking

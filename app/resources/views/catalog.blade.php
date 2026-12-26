@@ -9,14 +9,14 @@
   <meta charset="utf-8" />
   <meta name="viewport"
     content="width=device-width,initial-scale=1,viewport-fit=cover" />
-  <title>{{ $settings['store_name'] ?? 'Toko' }} — Menu & Pesanan Cepat</title>
-  <meta property="og:title" content="{{ $settings['store_name'] ?? 'Toko' }} — Menu & Pesanan Cepat" />
-  <meta property="og:description" content="{{ $settings['store_tagline'] ?? 'Telusuri menu yang tersedia dan sesuaikan pesanan sebelum dikirim via WhatsApp.' }}" />
+  <title>{{ $settings['store_name'] ?? 'Toko' }} — Katalog &amp; Pesanan Cepat</title>
+  <meta property="og:title" content="{{ $settings['store_name'] ?? 'Toko' }} — Katalog &amp; Pesanan Cepat" />
+  <meta property="og:description" content="{{ $settings['store_tagline'] ?? 'Telusuri katalog yang tersedia dan sesuaikan pesanan sebelum dikirim via WhatsApp.' }}" />
   <meta property="og:url" content="{{ url()->current() }}" />
   <meta property="og:type" content="website" />
   <meta name="twitter:card" content="summary" />
-  <meta name="twitter:title" content="{{ $settings['store_name'] ?? 'Toko' }} — Menu & Pesanan Cepat" />
-  <meta name="twitter:description" content="{{ $settings['store_tagline'] ?? 'Telusuri menu yang tersedia dan sesuaikan pesanan sebelum dikirim via WhatsApp.' }}" />
+  <meta name="twitter:title" content="{{ $settings['store_name'] ?? 'Toko' }} — Katalog &amp; Pesanan Cepat" />
+  <meta name="twitter:description" content="{{ $settings['store_tagline'] ?? 'Telusuri katalog yang tersedia dan sesuaikan pesanan sebelum dikirim via WhatsApp.' }}" />
   <link rel="preload" href="/css/fonts.css" as="style" />
   <link rel="stylesheet" href="/css/fonts.css" media="print" onload="this.media='all'">
   <noscript><link rel="stylesheet" href="/css/fonts.css"></noscript>
@@ -38,7 +38,7 @@
         </div>
       </div>
       <nav class="site-nav" aria-label="Navigasi utama">
-        <a href="#productGrid">Menu</a>
+        <a href="#productGrid">Katalog</a>
         <a href="#orderGuide">Cara pesan</a>
         @if(config('store.order_lookup'))
         <a href="#" id="navOrderHistory">Cek Pesanan</a>
@@ -56,19 +56,19 @@
     <!-- Public Customer View -->
     <main id="viewPublic">
       <!-- Hero Section -->
-      <section class="hero">
+      <section class="hero no-photos">
         <div class="hero-copy">
           <span class="badge-open" id="statusBadge" aria-live="polite">Pesan online</span>
           <h1 id="heroHeading" style="--chars:{{ max(6, mb_strlen($heading)) }};--word:{{ max(5, $longestWord) }}">{{ $heading }}</h1>
           <p id="heroDescription">{{ preg_replace('/\s*\R\s*/', "\n", trim($settings['hero_description'] ?? 'Telusuri menu yang tersedia dan sesuaikan pilihan sebelum memesan.')) }}</p>
           <div class="hero-actions">
-            <a class="hero-action-primary" href="#productGrid">Lihat menu</a>
+            <a class="hero-action-primary" href="#productGrid">Lihat katalog</a>
             <a class="hero-action-secondary" href="#orderGuide">Cara pesan</a>
           </div>
           <div class="hero-badges" id="heroBadges" hidden>
           </div>
         </div>
-        <div class="hero-photos" id="heroPhotos" data-count="3">
+        <div class="hero-photos" id="heroPhotos" data-count="3" hidden>
           <div class="hero-photo"></div><div class="hero-photo"></div><div class="hero-photo"></div>
         </div>
       </section>
@@ -78,13 +78,13 @@
       <section class="cat-tiles" id="categoryTiles" aria-label="Pilih kategori" hidden></section>
 
       <!-- Catalog Sticky Tools -->
-      <section class="catalog-tools" aria-label="Pencarian dan pengurutan menu">
+      <section class="catalog-tools" id="catalogTools" aria-label="Pencarian dan pengurutan katalog">
         <div class="search-box">
           <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6" /><path d="M13 13l5 5" /></svg>
-          <input type="text" id="searchInput" placeholder="Cari menu" aria-label="Cari menu" />
+          <input type="text" id="searchInput" placeholder="Cari produk atau menu" aria-label="Cari produk atau menu" />
         </div>
         <label class="catalog-sort-label" for="productSort">Urutkan
-          <select id="productSort" class="catalog-sort">
+          <select id="productSort" class="catalog-sort" aria-label="Urutkan katalog">
             <option value="featured">Unggulan</option>
             <option value="name_asc">Nama: A–Z</option>
             <option value="price_asc">Harga: Termurah</option>
@@ -94,7 +94,7 @@
           </select>
         </label>
         <div class="filter-row">
-          <nav class="category-nav" id="categoryNav" aria-label="Kategori Menu"></nav>
+          <nav class="category-nav" id="categoryNav" aria-label="Kategori Produk"></nav>
           <nav class="special-filters" id="specialFilters" aria-label="Filter Khusus"></nav>
         </div>
       </section>
@@ -105,7 +105,7 @@
       </section>
 
       <section class="catalog-section" aria-labelledby="catalogTitle">
-        <div class="catalog-section-heading"><h2 id="catalogTitle">Semua menu</h2><span id="catalogCount" class="catalog-count" aria-live="polite"></span></div>
+        <div class="catalog-section-heading"><h2 id="catalogTitle">Semua produk</h2><span id="catalogCount" class="catalog-count" aria-live="polite"></span></div>
         <div class="products" id="productGrid"></div>
       </section>
 
@@ -114,8 +114,8 @@
           <h2 id="orderGuideTitle">Cara pesan</h2>
         </div>
         <ol class="order-steps">
-          <li><span class="step-number">1</span><div><strong>Pilih menu</strong><p>Jelajahi menu dan pilih yang kamu suka.</p></div></li>
-          <li><span class="step-number">2</span><div><strong>Atur pilihan</strong><p>Pilih opsi yang tersedia, jumlah, dan tambahkan catatan bila perlu.</p></div></li>
+          <li><span class="step-number">1</span><div><strong>Pilih produk</strong><p>Jelajahi katalog dan pilih item yang kamu inginkan.</p></div></li>
+          <li><span class="step-number">2</span><div><strong>Atur pilihan</strong><p>Pilih varian yang tersedia, jumlah, dan tambahkan catatan bila perlu.</p></div></li>
           <li><span class="step-number">3</span><div><strong>Tinjau pesanan</strong><p>Periksa keranjang, lalu teruskan pesanan melalui WhatsApp.</p></div></li>
         </ol>
       </section>
@@ -140,9 +140,9 @@
       <footer class="site-footer" id="storeFooter">
       <a class="footer-brand" href="#top" aria-label="Kembali ke atas">
         <span class="footer-mark" id="footerMark">{{ mb_substr($settings['store_name'] ?? 'Toko', 0, 1) }}</span>
-        <span><strong id="footerStoreName">{{ $settings['store_name'] ?? 'Toko' }}</strong><small id="footerStoreTagline">{{ $settings['store_tagline'] ?? 'Menu dan pemesanan' }}</small></span>
+        <span><strong id="footerStoreName">{{ $settings['store_name'] ?? 'Toko' }}</strong><small id="footerStoreTagline">{{ $settings['store_tagline'] ?? 'Katalog dan pemesanan' }}</small></span>
       </a>
-      <div class="footer-links"><a href="#productGrid">Menu</a><a href="#orderGuide">Cara pesan</a>@if(config('store.order_lookup'))<button type="button" id="footerOrderHistory">Cek pesanan</button>@endif</div>
+      <div class="footer-links"><a href="#productGrid">Katalog</a><a href="#orderGuide">Cara pesan</a>@if(config('store.order_lookup'))<button type="button" id="footerOrderHistory">Cek pesanan</button>@endif</div>
       <p class="footer-copy">&copy; <span id="footerYear"></span> <span id="footerCopyrightName">{{ $settings['store_name'] ?? 'Toko' }}</span></p>
       <p class="footer-address" id="footerStoreAddress" style="display:none;"></p>
       </footer>
@@ -212,7 +212,7 @@
 
         <div class="field">
           <label for="inputNote">Catatan Tambahan (Opsional)</label>
-          <input type="text" id="inputNote" placeholder="Contoh: tolong tambah sendok" />
+          <input type="text" id="inputNote" placeholder="Contoh: bungkus terpisah atau titip di pos" />
         </div>
       </div>
     </div>
@@ -307,8 +307,8 @@
       <div class="modal-scroll" id="modalOptionsBody"></div>
       <div class="modal-note">
         <div class="field" style="margin-bottom: 0">
-          <label for="customItemNote">Catatan untuk menu ini (opsional)</label>
-          <textarea id="customItemNote" rows="2" maxlength="120" placeholder="Contoh: saus dipisah"></textarea>
+          <label for="customItemNote">Catatan untuk item ini (opsional)</label>
+          <textarea id="customItemNote" rows="2" maxlength="120" placeholder="Contoh: warna, ukuran, atau catatan khusus"></textarea>
         </div>
       </div>
       <div class="modal-foot">

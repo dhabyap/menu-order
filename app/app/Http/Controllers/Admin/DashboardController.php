@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Category;
+use App\Models\StoreInvoice;
+use App\Services\PlanService;
 use App\Services\StoreOverview;
 use App\Support\CurrentStore;
 use Illuminate\Http\Request;
@@ -13,7 +15,7 @@ use Illuminate\Http\Request;
  */
 class DashboardController extends Controller
 {
-    public function index(Request $request, StoreOverview $overview)
+    public function index(Request $request, StoreOverview $overview, PlanService $plans)
     {
         // Orders: server-side pagination + filters
         $orders = $this->getFilteredOrders($request);
@@ -27,6 +29,8 @@ class DashboardController extends Controller
         $categories = Category::ordered()->get();
 
         $settings = CurrentStore::settings();
+        $store = CurrentStore::get();
+        $invoices = StoreInvoice::where('store_id', $store->id)->latest('id')->limit(12)->get();
 
         return view('admin', [
             'products' => $products,
@@ -34,6 +38,18 @@ class DashboardController extends Controller
             'categories' => $categories,
             'settings' => $settings,
             'overview' => $overview->data(),
+            'store' => $store,
+            'planSummary' => [
+                'effective' => $plans->effectivePlan($store),
+                'label' => $plans->statusLabel($store),
+                'in_trial' => $plans->inTrial($store),
+                'trial_days_left' => $plans->trialDaysLeft($store),
+                'product_limit' => $plans->productLimit($store),
+                'product_count' => $products->count(),
+                'csv_export' => $plans->can($store, 'csv_export'),
+            ],
+            'plans' => $plans->all(),
+            'invoices' => $invoices,
         ]);
     }
 
@@ -67,8 +83,8 @@ class DashboardController extends Controller
         if ($search = $request->query('search')) {
             $query->where(function ($q) use ($search) {
                 $q->where('customer_name', 'like', "%{$search}%")
-                  ->orWhere('phone', 'like', "%{$search}%")
-                  ->orWhere('code', 'like', "%{$search}%");
+                    ->orWhere('phone', 'like', "%{$search}%")
+                    ->orWhere('code', 'like', "%{$search}%");
             });
         }
 

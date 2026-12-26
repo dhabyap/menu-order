@@ -29,7 +29,7 @@ class ResolveAdminStore
                     : redirect()->route('platform.index');
             }
         } else {
-            $store = $admin->store;
+            $store = $admin->store()->first();
             CurrentStore::set($store?->active ? $store : null);
             abort_unless($store?->active, 403, 'Toko untuk akun ini tidak aktif.');
         }

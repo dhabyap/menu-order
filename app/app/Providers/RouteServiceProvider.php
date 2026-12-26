@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Http\Controllers\Api\BillingWebhookController;
 use App\Models\Store;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Foundation\Support\Providers\RouteServiceProvider as ServiceProvider;
@@ -39,6 +40,10 @@ class RouteServiceProvider extends ServiceProvider
             Route::middleware(['api', 'store'])
                 ->prefix('api')
                 ->group(base_path('routes/api.php'));
+
+            Route::middleware('api')
+                ->post('/api/billing/webhook', BillingWebhookController::class)
+                ->name('api.billing.webhook');
 
             Route::middleware('web')
                 ->group(base_path('routes/web.php'));

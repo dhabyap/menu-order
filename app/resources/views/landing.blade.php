@@ -3,9 +3,9 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-    <title>{{ config('platform.name') }}: menu online, pesanan masuk WhatsApp</title>
-    <meta name="description" content="Halaman menu untuk warung, kafe, dan toko. Pelanggan pilih sendiri, pesanannya masuk rapi ke WhatsApp dan dashboard toko.">
-    <meta property="og:title" content="{{ config('platform.name') }}: menu online, pesanan masuk WhatsApp">
+    <title>{{ config('platform.name') }}: katalog online, pesanan masuk WhatsApp</title>
+    <meta name="description" content="Halaman katalog dan menu online untuk toko, kafe, dan UMKM. Pelanggan pilih sendiri, pesanannya masuk rapi ke WhatsApp dan dashboard toko.">
+    <meta property="og:title" content="{{ config('platform.name') }}: katalog online, pesanan masuk WhatsApp">
     <meta property="og:description" content="Pelanggan pilih sendiri, pesanannya masuk rapi ke WhatsApp dan dashboard toko.">
     <meta property="og:url" content="{{ url('/') }}">
     <link rel="preload" href="/fonts/BagelFatOne.woff2" as="font" type="font/woff2" crossorigin>
@@ -30,27 +30,27 @@
     <main>
         <section class="hero wrap">
             <div class="banner">
-                <h1><span class="l1">Menu online.</span> <span class="l2">Pesanan</span> <span class="l3">WhatsApp.</span></h1>
+                <h1><span class="l1">Katalog online.</span> <span class="l2">Pesanan</span> <span class="l3">WhatsApp.</span></h1>
             </div>
             <div class="hero-row">
                 <div class="hero-text">
-                    <p>Bikin halaman menu untuk tokomu. Pelanggan pilih sendiri, kamu terima pesanan yang sudah lengkap: menu, pilihan, alamat, dan totalnya.</p>
+                    <p>Bikin halaman katalog untuk usahamu. Pelanggan pilih produk dan varian sendiri, kamu terima pesanan yang sudah lengkap dengan alamat dan totalnya.</p>
                     <a class="btn" href="{{ route('register') }}">Buat toko gratis</a>
-                    @if($stores->isNotEmpty())<a class="btn btn-plain" href="{{ $stores->first()['url'] }}">Lihat toko {{ $stores->first()['name'] }}</a>@endif
+                    <a class="btn btn-plain" href="#harga">Lihat pilihan paket</a>
                 </div>
-                <img class="phone" src="/assets/landing/ceria.webp" width="600" height="1231" alt="Halaman menu toko Chagow di ponsel">
+                <img class="phone" src="/assets/landing/ceria.webp" width="600" height="1231" alt="Contoh tampilan halaman katalog toko di ponsel">
                 <figure class="chat">
                     <figcaption>Yang masuk ke WhatsApp toko</figcaption>
                     <div class="bubble">
-                        <b>PESANAN BARU - Chagow</b><br>
+                        <b>PESANAN BARU - Toko Contoh</b><br>
                         Nama: <b>Rani</b><br>
                         Layanan: <b>Antar</b><br>
                         <br>
-                        1. <b>Kopi Susu Aren</b> (x2) - 26.000<br>
-                        2. <b>Mac n Cheese (Small)</b> (x1) - 10.000<br>
-                        <span class="dim">Catatan: jangan pakai cabai</span><br>
+                        1. <b>Produk Unggulan</b> (x2) - 30.000<br>
+                        2. <b>Paket Spesial (Varian M)</b> (x1) - 25.000<br>
+                        <span class="dim">Catatan: bungkus terpisah</span><br>
                         <br>
-                        <b>Total: 36.000</b>
+                        <b>Total: 55.000</b>
                         <time>10.24</time>
                     </div>
                 </figure>
@@ -60,7 +60,7 @@
         @if($stores->isNotEmpty())
         <section class="stores" id="toko">
             <div class="wrap">
-                <h2>Lagi lapar? Pesan di sini.</h2>
+                <h2>Toko yang sudah bergabung.</h2>
                 <ul>
                     @foreach($stores as $store)
                         <li><a href="{{ $store['url'] }}">
@@ -74,21 +74,21 @@
         @endif
 
         <section class="styles wrap" id="gaya">
-            <h2>Satu menu, tiga gaya.</h2>
-            <p class="lead">Ini toko yang sama. Yang beda cuma temanya. Pilih satu, pasang warna dan logomu, dan ganti lagi kapan saja.</p>
+            <h2>Satu katalog, tiga gaya.</h2>
+            <p class="lead">Strukturnya sama, yang beda cuma tampilannya. Pilih satu tema, pasang warna dan logomu, dan ganti lagi kapan saja.</p>
             <div class="phones">
-                <figure><img src="/assets/landing/ceria.webp" width="600" height="1231" loading="lazy" alt="Tema Ceria: latar kuning dengan huruf gemuk"><figcaption><strong>Ceria</strong>Ramai dan berani. Pas buat jajanan.</figcaption></figure>
-                <figure><img src="/assets/landing/butik.webp" width="600" height="1231" loading="lazy" alt="Tema Butik: foto besar dengan huruf tipis"><figcaption><strong>Butik</strong>Tenang, banyak ruang. Pas buat kafe dan bakery.</figcaption></figure>
-                <figure><img src="/assets/landing/malam.webp" width="600" height="1231" loading="lazy" alt="Tema Malam: latar gelap dengan foto penuh"><figcaption><strong>Malam</strong>Gelap, fotonya yang bicara. Pas buat menu malam.</figcaption></figure>
+                <figure><img src="/assets/landing/ceria.webp" width="600" height="1231" loading="lazy" alt="Tema Ceria: latar cerah dengan tipografi tebal"><figcaption><strong>Ceria</strong>Tegas dan berenergi. Pas untuk brand kasual &amp; UMKM.</figcaption></figure>
+                <figure><img src="/assets/landing/butik.webp" width="600" height="1231" loading="lazy" alt="Tema Butik: foto besar dengan huruf tipis"><figcaption><strong>Butik</strong>Tenang, lapang, dan rapi. Pas untuk butik, kafe &amp; artisan.</figcaption></figure>
+                <figure><img src="/assets/landing/malam.webp" width="600" height="1231" loading="lazy" alt="Tema Malam: latar gelap dengan foto penuh"><figcaption><strong>Malam</strong>Gelap, fotonya yang bicara. Pas untuk brand visual &amp; malam.</figcaption></figure>
             </div>
         </section>
 
         <section class="how" id="cara">
             <div class="wrap">
-                <h2>Dari lihat menu sampai pesanan masuk.</h2>
+                <h2>Dari lihat katalog sampai pesanan masuk.</h2>
                 <ol>
-                    <li><strong>Sebar tautan tokomu</strong>Taruh di bio Instagram, status WhatsApp, atau kode QR di meja.</li>
-                    <li><strong>Pelanggan pilih sendiri</strong>Ukuran, topping, catatan, ambil sendiri atau diantar. Totalnya langsung kelihatan.</li>
+                    <li><strong>Sebar tautan tokomu</strong>Taruh di bio Instagram, status WhatsApp, atau kode QR di toko.</li>
+                    <li><strong>Pelanggan pilih sendiri</strong>Varian, jumlah, catatan, ambil di toko atau diantar. Totalnya langsung kelihatan.</li>
                     <li><strong>Kamu tinggal konfirmasi</strong>Pesanan tersimpan di dashboard, lalu pelanggan mengirim rinciannya ke WhatsApp-mu.</li>
                 </ol>
             </div>
@@ -97,11 +97,11 @@
         <section class="extras wrap">
             <h2>Yang biasanya bikin repot, sudah diurus.</h2>
             <dl>
-                <div><dt>Menu habis</dt><dd>Tandai habis dengan satu tombol. Langsung hilang dari halaman toko.</dd></div>
+                <div><dt>Stok habis</dt><dd>Tandai habis dengan satu tombol. Langsung hilang dari halaman toko.</dd></div>
                 <div><dt>Jam buka</dt><dd>Di luar jam buka, pelanggan tidak bisa mengirim pesanan.</dd></div>
-                <div><dt>Ongkir</dt><dd>Tarif tetap atau dihitung dari jarak ke rumah pelanggan.</dd></div>
+                <div><dt>Ongkir</dt><dd>Tarif tetap atau dihitung dari jarak ke alamat pelanggan.</dd></div>
                 <div><dt>"Pesanan saya sampai mana?"</dt><dd>Setiap pesanan punya tautan status sendiri.</dd></div>
-                <div><dt>Menu andalan</dt><dd>Menu yang paling laku otomatis diberi tanda terlaris.</dd></div>
+                <div><dt>Produk andalan</dt><dd>Produk yang paling laku otomatis diberi tanda terlaris.</dd></div>
                 <div><dt>Rekap</dt><dd>Unduh semua pesanan sebagai CSV, lalu buka di Excel.</dd></div>
             </dl>
         </section>

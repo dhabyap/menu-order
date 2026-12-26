@@ -11,7 +11,19 @@
                         <div class="field"><label for="store-name">Nama toko</label><input id="store-name" name="store_name" required maxlength="120" value="{{ old('store_name', $settings['store_name'] ?? 'Toko') }}"></div>
                         <div class="field"><label for="store-tagline">Slogan</label><input id="store-tagline" name="store_tagline" maxlength="120" value="{{ old('store_tagline', $settings['store_tagline'] ?? '') }}" placeholder="Slogan singkat toko"></div>
                         <div class="field"><label for="hero-heading">Judul halaman depan</label><input id="hero-heading" name="hero_heading" required maxlength="160" value="{{ old('hero_heading', $settings['hero_heading'] ?? 'Pilih favoritmu.') }}"></div>
-                        <div class="field full"><label for="store-theme">Tema halaman menu</label><select id="store-theme" name="theme">@foreach(\App\Support\StoreTheme::THEMES as $themeKey => $themeLabel)<option value="{{ $themeKey }}" @selected(old('theme', \App\Support\StoreTheme::name($settings['theme'] ?? null)) === $themeKey)>{{ $themeLabel }}</option>@endforeach</select><span class="field-hint">Lihat contoh: @foreach(array_keys(\App\Support\StoreTheme::THEMES) as $themeKey)<a href="/?tema={{ $themeKey }}" target="_blank" rel="noopener">{{ ucfirst($themeKey) }}</a>@if(!$loop->last) · @endif @endforeach</span></div>
+                        <div class="field full">
+                            <label>Preset gaya usaha (1-klik isi tema &amp; warna)</label>
+                            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px;">
+                                @foreach(\App\Support\StoreTheme::PRESETS as $presetKey => $preset)
+                                    <button type="button" class="button button-soft button-small preset-apply-btn"
+                                        data-theme="{{ $preset['theme'] }}"
+                                        data-brand="{{ $preset['brand_color'] }}"
+                                        data-accent="{{ $preset['accent_color'] }}">{{ $preset['label'] }}</button>
+                                @endforeach
+                            </div>
+                            <span class="field-hint">Klik salah satu preset lalu tekan Simpan Pengaturan untuk menerapkan tema &amp; warna.</span>
+                        </div>
+                        <div class="field full"><label for="store-theme">Tema halaman toko</label><select id="store-theme" name="theme">@foreach(\App\Support\StoreTheme::THEMES as $themeKey => $themeLabel)<option value="{{ $themeKey }}" @selected(old('theme', \App\Support\StoreTheme::name($settings['theme'] ?? null)) === $themeKey)>{{ $themeLabel }}</option>@endforeach</select><span class="field-hint">Lihat contoh: @foreach(array_keys(\App\Support\StoreTheme::THEMES) as $themeKey)<a href="{{ \App\Support\CurrentStore::url('?tema='.$themeKey) }}" target="_blank" rel="noopener">{{ ucfirst($themeKey) }}</a>@if(!$loop->last) · @endif @endforeach</span></div>
                         <div class="field"><label for="brand-color">Warna utama</label><input id="brand-color" name="brand_color" type="color" value="{{ old('brand_color', $settings['brand_color'] ?? \App\Support\StoreTheme::DEFAULT_BRAND) }}" style="height:44px;padding:4px"><span class="field-hint">Tombol, footer, dan tautan di halaman menu.</span></div>
                         <div class="field"><label for="accent-color">Warna aksen</label><input id="accent-color" name="accent_color" type="color" value="{{ old('accent_color', $settings['accent_color'] ?? \App\Support\StoreTheme::DEFAULT_ACCENT) }}" style="height:44px;padding:4px"><span class="field-hint">Latar bagian atas halaman menu.</span></div>
                         <div class="field"><label for="store-open">Jam buka</label><input id="store-open" name="open_time" type="time" value="{{ old('open_time', $settings['open_time'] ?? config('store.open_time', '08:00')) }}" maxlength="5"></div>
@@ -37,6 +49,19 @@
 
                     <div class="form-actions"><button class="button button-primary" type="submit">Simpan Pengaturan</button></div>
                 </form>
+                <script>
+                    document.querySelectorAll('.preset-apply-btn').forEach((btn) => {
+                        btn.addEventListener('click', () => {
+                            const theme = document.getElementById('store-theme');
+                            const brand = document.getElementById('brand-color');
+                            const accent = document.getElementById('accent-color');
+                            if (theme) theme.value = btn.dataset.theme;
+                            if (brand) brand.value = btn.dataset.brand;
+                            if (accent) accent.value = btn.dataset.accent;
+                            if (window.toast) window.toast(`Preset "${btn.textContent.trim()}" diterapkan. Klik Simpan Pengaturan.`, 'info');
+                        });
+                    });
+                </script>
                 @include('admin.partials.account')
 
             </div>
