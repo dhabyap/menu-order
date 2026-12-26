@@ -42,6 +42,15 @@
                 <span class="field-hint">Paket berbayar otomatis diperpanjang 30 hari dari sekarang bila diubah dari panel platform.</span>
             </div>
             <div class="field">
+                <label for="plan">Paket langganan</label>
+                <select id="plan" name="plan">
+                    @foreach($plans as $plan)
+                        <option value="{{ $plan['id'] }}" @selected(old('plan', $store->plan) === $plan['id'])>{{ $plan['name'] }} ({{ $plan['price_label'] }})</option>
+                    @endforeach
+                </select>
+                <span class="field-hint">Paket berbayar otomatis diperpanjang 30 hari dari sekarang bila diubah dari panel platform.</span>
+            </div>
+            <div class="field">
                 <label for="active">Status &amp; visibilitas</label>
                 <label class="checkbox-field"><input id="active" type="checkbox" name="active" value="1" @checked($store->active)> Toko aktif dan bisa dibuka pelanggan</label>
                 <label class="checkbox-field" style="margin-top:8px"><input id="show_on_landing" type="checkbox" name="show_on_landing" value="1" @checked($store->show_on_landing)> Tampilkan toko di direktori halaman depan</label>
