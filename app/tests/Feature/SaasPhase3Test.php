@@ -99,14 +99,14 @@ class SaasPhase3Test extends TestCase
         $this->post('/admin/billing/checkout', [
             'plan' => 'pro',
             'payment_method' => 'qris',
-        ])->assertRedirect('/admin#langganan')->assertSessionHas('success');
+        ])->assertRedirect('/admin?tab=langganan')->assertSessionHas('success');
 
         $invoice = StoreInvoice::where('store_id', $store->id)->firstOrFail();
         $this->assertSame('pending', $invoice->status);
         $this->assertSame(49000, $invoice->amount);
 
         $this->post("/admin/billing/invoices/{$invoice->id}/confirm-demo")
-            ->assertRedirect('/admin#langganan')
+            ->assertRedirect('/admin?tab=langganan')
             ->assertSessionHas('success');
 
         $this->assertSame('paid', $invoice->fresh()->status);

@@ -40,7 +40,7 @@ class BillingController extends Controller
             $data['payment_method'] ?? 'qris',
         );
 
-        return redirect('/admin#langganan')->with(
+        return redirect('/admin?tab=langganan')->with(
             'success',
             "Tagihan {$invoice->invoice_number} dibuat. Selesaikan pembayaran Rp".number_format($invoice->amount, 0, ',', '.').'.',
         );
@@ -53,7 +53,7 @@ class BillingController extends Controller
 
         $this->billing->markPaid($invoice, $invoice->payment_method ?: 'qris', 'DEMO-PAID');
 
-        return redirect('/admin#langganan')->with(
+        return redirect('/admin?tab=langganan')->with(
             'success',
             "Pembayaran {$invoice->invoice_number} berhasil! Paket {$invoice->plan} sudah aktif.",
         );
