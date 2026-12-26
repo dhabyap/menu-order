@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Admin;
 use App\Models\Store;
 use App\Support\CurrentStore;
+use App\Support\StoreTheme;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -72,7 +73,7 @@ class StoreProvisioner
     /**
      * Self-service store registration with owner-chosen password.
      *
-     * @param  array{slug: string, name: string, email: string, password: string, whatsapp?: ?string}  $data
+     * @param  array{slug: string, name: string, email: string, password: string, whatsapp?: ?string, preset?: ?string}  $data
      * @return array{0: Store, 1: Admin}
      */
     public function register(array $data): array
@@ -92,18 +93,29 @@ class StoreProvisioner
                 'last_login_at' => now(),
             ]);
 
-            $this->seedStoreSettings($store, $data['name'], $data['whatsapp'] ?? '');
+            $preset = StoreTheme::preset($data['preset'] ?? null);
+            $this->seedStoreSettings($store, $data['name'], $data['whatsapp'] ?? '', $preset);
 
             return [$store, $admin];
         });
     }
 
-    private function seedStoreSettings(Store $store, string $name, string $whatsapp): void
+    /** @param  array<string, string>|null  $preset */
+    private function seedStoreSettings(Store $store, string $name, string $whatsapp, ?array $preset = null): void
     {
         $previous = CurrentStore::check();
         CurrentStore::set($store);
         CurrentStore::putSetting('store_name', $name);
         CurrentStore::putSetting('whatsapp', $whatsapp);
+
+        if ($preset !== null) {
+            CurrentStore::putSetting('theme', $preset['theme']);
+            CurrentStore::putSetting('brand_color', $preset['brand_color']);
+            CurrentStore::putSetting('accent_color', $preset['accent_color']);
+            CurrentStore::putSetting('hero_heading', $preset['hero_heading']);
+            CurrentStore::putSetting('hero_description', $preset['hero_description']);
+        }
+
         CurrentStore::set($previous);
     }
 

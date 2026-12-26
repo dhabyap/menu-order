@@ -43,8 +43,9 @@
         .field label { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 800; }
         .input-wrap { position: relative; }
         .input-icon { position: absolute; top: 50%; left: 12px; color: var(--muted); font-size: 14px; transform: translateY(-50%); pointer-events: none; }
-        .field input { width: 100%; height: 45px; padding: 10px 12px 10px 38px; border: 1px solid var(--line); border-radius: 10px; outline: none; background: #fff; color: var(--ink); font-size: 15px; transition: border-color .15s, box-shadow .15s; }
-        .field input:focus { border-color: var(--green); box-shadow: 0 0 0 3px rgba(31, 63, 191, .09); }
+        .field input, .field select.select-input { width: 100%; height: 45px; padding: 10px 12px 10px 38px; border: 1px solid var(--line); border-radius: 10px; outline: none; background: #fff; color: var(--ink); font-size: 15px; transition: border-color .15s, box-shadow .15s; }
+        .field select.select-input { height: 50px; padding: 10px 12px; border-color: #c9c6bf; font: inherit; font-size: 14.5px; }
+        .field input:focus, .field select.select-input:focus { border-color: var(--green); box-shadow: 0 0 0 3px rgba(31, 63, 191, .09); }
         .field input::placeholder { color: #a1a497; }
         .error-message { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 16px; padding: 10px 11px; border: 1px solid #e8c9c3; border-radius: 9px; background: var(--rose-light); color: #853f35; font-size: 14px; }
         .error-message span { font-weight: 800; }

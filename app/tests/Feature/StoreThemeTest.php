@@ -42,9 +42,45 @@ class StoreThemeTest extends TestCase
 
         $this->set('theme', 'butik');
         $this->get('/toko')->assertSee('data-theme="butik"', false);
+        $this->get('/toko?tema=minimal')->assertSee('data-theme="minimal"', false);
         $this->get('/toko?tema=malam')->assertSee('data-theme="malam"', false);
         $this->get('/toko?tema=%22onload')->assertSee('data-theme="butik"', false);
         $this->get('/toko?tema[]=malam')->assertSee('data-theme="butik"', false);
+    }
+
+    public function test_self_registration_applies_chosen_industry_preset(): void
+    {
+        $this->post('/register', [
+            'name' => 'Toko Serba Ada',
+            'slug' => 'toko-serba-ada',
+            'email' => 'serba@example.test',
+            'preset' => 'umum',
+            'password' => 'rahasia-1234',
+            'password_confirmation' => 'rahasia-1234',
+            'terms' => '1',
+        ])->assertRedirect('/admin');
+
+        $this->get('/toko-serba-ada')
+            ->assertOk()
+            ->assertSee('data-theme="minimal"', false)
+            ->assertSee('--brand:#1f3fbf', false);
+
+        auth('admin')->logout();
+
+        $this->post('/register', [
+            'name' => 'Kopi Pagi',
+            'slug' => 'kopi-pagi',
+            'email' => 'kopi@example.test',
+            'preset' => 'cafe',
+            'password' => 'rahasia-1234',
+            'password_confirmation' => 'rahasia-1234',
+            'terms' => '1',
+        ])->assertRedirect('/admin');
+
+        $this->get('/kopi-pagi')
+            ->assertOk()
+            ->assertSee('data-theme="butik"', false)
+            ->assertSee('--brand:#3b1b14', false);
     }
 
     private function set(string $key, string $value): void

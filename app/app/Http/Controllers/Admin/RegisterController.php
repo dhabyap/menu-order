@@ -7,10 +7,12 @@ use App\Models\Admin;
 use App\Notifications\StoreWelcomeNotification;
 use App\Services\EventLogger;
 use App\Services\StoreProvisioner;
+use App\Support\StoreTheme;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Throwable;
 
@@ -29,6 +31,7 @@ class RegisterController extends Controller
 
         return view('auth.register', [
             'selectedPlan' => $request->query('plan', 'starter'),
+            'presets' => StoreTheme::PRESETS,
         ]);
     }
 
@@ -58,6 +61,7 @@ class RegisterController extends Controller
             'slug' => StoreProvisioner::slugRules(),
             'email' => StoreProvisioner::emailRules(),
             'whatsapp' => ['nullable', 'regex:/^62[1-9][0-9]{7,12}$/D'],
+            'preset' => ['nullable', Rule::in(array_keys(StoreTheme::PRESETS))],
             'password' => ['required', 'confirmed', Password::min(8)],
             'terms' => ['accepted'],
         ], array_merge(StoreProvisioner::messages(), [

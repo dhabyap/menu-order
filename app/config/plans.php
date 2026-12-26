@@ -13,7 +13,7 @@ return [
         'popular' => false,
         'limits' => [
             'max_products' => 20,
-            'themes' => ['ceria'],
+            'themes' => ['minimal', 'ceria'],
             'csv_export' => false,
             'distance_delivery' => false,
             'allow_hide_from_landing' => false,
@@ -24,7 +24,7 @@ return [
             'Hingga 20 produk & opsi varian',
             'Checkout langsung ke WhatsApp',
             'Tautan pelacakan status pesanan',
-            'Tema Ceria siap pakai',
+            'Tema Minimal & Ceria siap pakai',
         ],
     ],
     [
@@ -39,7 +39,7 @@ return [
         'popular' => true,
         'limits' => [
             'max_products' => null,
-            'themes' => ['ceria', 'butik', 'malam'],
+            'themes' => ['minimal', 'ceria', 'butik', 'malam'],
             'csv_export' => true,
             'distance_delivery' => true,
             'allow_hide_from_landing' => true,
@@ -47,7 +47,7 @@ return [
         ],
         'features' => [
             'Produk & kategori tanpa batas',
-            'Semua tema: Ceria, Butik, dan Malam',
+            'Semua tema: Minimal, Ceria, Butik, dan Malam',
             'Ongkos kirim otomatis berbasis jarak (km)',
             'Rekap & export pesanan ke CSV/Excel',
             'Opsi sembunyikan toko dari direktori publik',
@@ -65,7 +65,7 @@ return [
         'popular' => false,
         'limits' => [
             'max_products' => null,
-            'themes' => ['ceria', 'butik', 'malam'],
+            'themes' => ['minimal', 'ceria', 'butik', 'malam'],
             'csv_export' => true,
             'distance_delivery' => true,
             'allow_hide_from_landing' => true,

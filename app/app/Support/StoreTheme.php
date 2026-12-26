@@ -2,7 +2,6 @@
 
 namespace App\Support;
 
-
 /**
  * Turns a store's two brand colours into the CSS variables used by every
  * customer page, so a new store only needs settings, not its own stylesheet.
@@ -15,12 +14,72 @@ class StoreTheme
 
     /** Layout themes a store can choose from. */
     public const THEMES = [
+        'minimal' => 'Minimal: bersih dan modern untuk segala toko',
         'ceria' => 'Ceria: ramai dan ceria, huruf besar',
         'butik' => 'Butik: tenang dan elegan',
         'malam' => 'Malam: gelap, foto jadi pusat',
     ];
 
+    /** Ready-to-use industry presets applied on registration or in settings. */
+    public const PRESETS = [
+        'umum' => [
+            'label' => 'Toko Umum / Retail',
+            'description' => 'Bersih & universal untuk berbagai produk dan jasa.',
+            'theme' => 'minimal',
+            'brand_color' => '#1f3fbf',
+            'accent_color' => '#e8eeff',
+            'hero_heading' => 'Temukan produk pilihanmu.',
+            'hero_description' => 'Jelajahi katalog lengkap kami, pilih varian yang sesuai, dan kirim pesanan langsung lewat WhatsApp.',
+        ],
+        'fnb' => [
+            'label' => 'F&B / Kuliner / Jajanan',
+            'description' => 'Cerita warna cerah & ramah untuk makanan atau minuman.',
+            'theme' => 'ceria',
+            'brand_color' => '#17603c',
+            'accent_color' => '#f7ab2f',
+            'hero_heading' => 'Pilih menu favoritmu.',
+            'hero_description' => 'Telusuri menu yang tersedia, atur varian rasa atau ukuran, lalu kirim pesanan ke WhatsApp kami.',
+        ],
+        'cafe' => [
+            'label' => 'Kafe & Bakery',
+            'description' => 'Editorial tenang dengan tipografi hangat untuk kopi & pastry.',
+            'theme' => 'butik',
+            'brand_color' => '#3b1b14',
+            'accent_color' => '#ead9c7',
+            'hero_heading' => 'Disajikan hangat setiap hari.',
+            'hero_description' => 'Pilih minuman dan sajian favoritmu, lalu ambil di tempat atau antar ke alamatmu.',
+        ],
+        'kedai' => [
+            'label' => 'Kedai Malam / Street Food',
+            'description' => 'Latar gelap kontras tinggi agar foto produk makin menonjol.',
+            'theme' => 'malam',
+            'brand_color' => '#4a154b',
+            'accent_color' => '#f7ab2f',
+            'hero_heading' => 'Pesan cepat tanpa antre.',
+            'hero_description' => 'Cek menu yang tersedia malam ini, pilih porsi atau topping, dan kirim pesanan via WhatsApp.',
+        ],
+        'butik_fashion' => [
+            'label' => 'Butik / Fashion / Craft',
+            'description' => 'Minimalis elegan untuk produk lifestyle, fashion, atau kerajinan.',
+            'theme' => 'butik',
+            'brand_color' => '#1e293b',
+            'accent_color' => '#e2d9c8',
+            'hero_heading' => 'Koleksi pilihan untukmu.',
+            'hero_description' => 'Lihat detail produk, pilih ukuran atau warna yang tersedia, lalu lanjutkan pemesanan lewat WhatsApp.',
+        ],
+    ];
+
     public const DEFAULT_THEME = 'ceria';
+
+    /** @return array<string, string> */
+    public static function preset(?string $key): array
+    {
+        if (is_string($key) && array_key_exists($key, self::PRESETS)) {
+            return self::PRESETS[$key];
+        }
+
+        return self::PRESETS['umum'];
+    }
 
     private const INK = '#231815';
 

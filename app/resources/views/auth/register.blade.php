@@ -47,6 +47,15 @@
                     </div>
 
                     <div class="field">
+                        <label for="preset">Jenis usaha / tampilan awal</label>
+                        <select id="preset" name="preset" class="select-input">
+                            @foreach($presets as $key => $preset)
+                                <option value="{{ $key }}" @selected(old('preset', 'umum') === $key)>{{ $preset['label'] }} — {{ $preset['description'] }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div class="field">
                         <label for="whatsapp">Nomor WhatsApp penerima pesanan <span class="opt">(opsional)</span></label>
                         <div class="input-wrap"><input id="whatsapp" type="tel" name="whatsapp" maxlength="20" inputmode="tel" autocomplete="tel" value="{{ old('whatsapp') }}" placeholder="081234567890"></div>
                     </div>
