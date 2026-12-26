@@ -45,4 +45,17 @@ return [
         'token' => env('WHATSAPP_OTP_TOKEN'),
     ],
 
+    'billing' => [
+        'gateway' => env('BILLING_GATEWAY', 'demo'),
+        'sandbox' => filter_var(env('BILLING_SANDBOX', true), FILTER_VALIDATE_BOOLEAN),
+        'midtrans' => [
+            'server_key' => env('MIDTRANS_SERVER_KEY'),
+            'client_key' => env('MIDTRANS_CLIENT_KEY'),
+        ],
+        'xendit' => [
+            'secret_key' => env('XENDIT_SECRET_KEY'),
+            'callback_token' => env('XENDIT_CALLBACK_TOKEN'),
+        ],
+    ],
+
 ];
