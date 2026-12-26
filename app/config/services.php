@@ -40,4 +40,9 @@ return [
         'google_key' => env('GOOGLE_MAPS_API_KEY'),
     ],
 
+    'whatsapp_otp' => [
+        'endpoint' => env('WHATSAPP_OTP_ENDPOINT'),
+        'token' => env('WHATSAPP_OTP_TOKEN'),
+    ],
+
 ];

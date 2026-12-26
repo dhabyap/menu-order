@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\LookupOrderRequest;
 use App\Http\Requests\RequestOtpRequest;
 use App\Services\EventLogger;
+use App\Services\OtpDeliveryService;
 use App\Services\OtpService;
 use App\Services\WhatsAppLinkService;
 use App\Support\CurrentStore;
@@ -26,7 +27,11 @@ class OrderLookupController extends Controller
      */
     private const LIMIT = 20;
 
-    public function __construct(private readonly OtpService $otp, private readonly WhatsAppLinkService $whatsappLinks) {}
+    public function __construct(
+        private readonly OtpService $otp,
+        private readonly WhatsAppLinkService $whatsappLinks,
+        private readonly OtpDeliveryService $otpDelivery,
+    ) {}
 
     /**
      * Request an OTP for the given phone number.
@@ -52,6 +57,8 @@ class OrderLookupController extends Controller
                 'message' => 'Kode OTP baru saja dikirim. Tunggu sebentar sebelum meminta lagi.',
             ], 429);
         }
+
+        $this->otpDelivery->send($phone, $code, CurrentStore::setting('store_name'));
 
         EventLogger::success('order.lookup.otp_requested', [
             'phone_masked' => self::maskPhonePublic($phone),

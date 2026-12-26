@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Support\CurrentStore;
 use App\Support\StoreTheme;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\UploadedFile;
@@ -24,7 +25,9 @@ class StoreSettingsRequest extends FormRequest
                 'string',
                 'max:500',
                 function (string $attribute, mixed $value, callable $fail): void {
-                    if ($value === null || $value === '') return;
+                    if ($value === null || $value === '') {
+                        return;
+                    }
                     // Allow if it matches either allowed domain; reject anything else.
                     if (! preg_match('/^https:\/\/(?:www\.)?(google\.com\/maps|openstreetmap\.org)/i', $value)) {
                         $fail('URL peta harus dari google.com/maps atau openstreetmap.org dan menggunakan HTTPS.');
@@ -52,6 +55,13 @@ class StoreSettingsRequest extends FormRequest
                 }
             }],
             'remove_logo' => ['nullable', 'boolean'],
+            'custom_domain' => [
+                'nullable',
+                'string',
+                'max:120',
+                'regex:/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/i',
+                Rule::unique('stores', 'custom_domain')->ignore(CurrentStore::id()),
+            ],
         ];
     }
 
@@ -75,9 +85,20 @@ class StoreSettingsRequest extends FormRequest
             return $value;
         };
 
+        $rawDomain = $this->input('custom_domain');
+        $cleanDomain = is_string($rawDomain) ? strtolower(trim($rawDomain)) : null;
+        if ($cleanDomain !== null) {
+            $cleanDomain = preg_replace('#^https?://#', '', $cleanDomain);
+            $cleanDomain = rtrim((string) $cleanDomain, '/');
+            if ($cleanDomain === '') {
+                $cleanDomain = null;
+            }
+        }
+
         $this->merge([
             'open_time' => $normalizeTime($this->input('open_time')),
             'close_time' => $normalizeTime($this->input('close_time')),
+            'custom_domain' => $cleanDomain,
         ]);
     }
 

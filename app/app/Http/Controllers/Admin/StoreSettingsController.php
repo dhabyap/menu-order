@@ -23,6 +23,13 @@ class StoreSettingsController extends Controller
             ]);
         }
 
+        $customDomain = $data['custom_domain'] ?? null;
+        if ($customDomain !== null && $customDomain !== $store->custom_domain && ! $plans->can($store, 'custom_domain')) {
+            return back()->withInput()->withErrors([
+                'custom_domain' => 'Custom domain tersedia di paket Bisnis. Silakan upgrade di tab Paket & Tagihan.',
+            ]);
+        }
+
         // Auto-generate Google Maps embed URL when coordinates are supplied but the URL is empty.
         $lat = $data['store_latitude'] ?? null;
         $lng = $data['store_longitude'] ?? null;
@@ -67,7 +74,11 @@ class StoreSettingsController extends Controller
             CurrentStore::putSetting($key, $value);
         }
 
-        CurrentStore::get()->update(['name' => $data['store_name']]);
+        $storeUpdates = ['name' => $data['store_name']];
+        if (array_key_exists('custom_domain', $data) && ($plans->can($store, 'custom_domain') || $data['custom_domain'] === null)) {
+            $storeUpdates['custom_domain'] = $data['custom_domain'];
+        }
+        CurrentStore::get()->update($storeUpdates);
 
         if ($newLogo) {
             CurrentStore::putSetting('logo_path', $newLogo);
