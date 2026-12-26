@@ -26,12 +26,17 @@
                 Paket {{ ucfirst($pendingInvoice->plan) }} · <strong>Rp{{ number_format($pendingInvoice->amount, 0, ',', '.') }}</strong> · Metode: {{ strtoupper(str_replace('_', ' ', $pendingInvoice->payment_method ?? 'qris')) }}
             </div>
         </div>
-        @if(app()->environment('local', 'testing'))
-            <form method="post" action="{{ route('admin.billing.confirm-demo', $pendingInvoice) }}" style="margin:0;">
-                @csrf
-                <button class="button button-primary button-small" type="submit">Simulasikan Bayar Lunas</button>
-            </form>
-        @endif
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+            @if($pendingInvoice->checkout_url)
+                <a class="button button-primary button-small" href="{{ $pendingInvoice->checkout_url }}" target="_blank" rel="noopener noreferrer">Bayar Sekarang &rarr;</a>
+            @endif
+            @if(app()->environment('local', 'testing'))
+                <form method="post" action="{{ route('admin.billing.confirm-demo', $pendingInvoice) }}" style="margin:0;">
+                    @csrf
+                    <button class="button {{ $pendingInvoice->checkout_url ? 'button-secondary' : 'button-primary' }} button-small" type="submit">Simulasikan Bayar Lunas</button>
+                </form>
+            @endif
+        </div>
     </div>
 @endif
 

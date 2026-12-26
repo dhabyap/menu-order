@@ -7,6 +7,7 @@ use App\Models\Store;
 use App\Models\StoreApplication;
 use App\Notifications\NewStoreApplicationNotification;
 use App\Services\EventLogger;
+use App\Support\CurrentStore;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -19,8 +20,14 @@ use Throwable;
  */
 class LandingController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
+        if ($hostStore = Store::resolveFromHost($request->getHost())) {
+            CurrentStore::set($hostStore);
+
+            return view('catalog', ['settings' => CurrentStore::settings()->all()]);
+        }
+
         // Only active, public-listed stores a visitor can actually order from.
         $stores = Store::where('active', true)
             ->where('show_on_landing', true)

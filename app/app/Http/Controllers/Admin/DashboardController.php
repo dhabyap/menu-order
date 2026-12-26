@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Admin;
 use App\Models\Category;
 use App\Models\StoreInvoice;
 use App\Services\PlanService;
@@ -31,6 +32,7 @@ class DashboardController extends Controller
         $settings = CurrentStore::settings();
         $store = CurrentStore::get();
         $invoices = StoreInvoice::where('store_id', $store->id)->latest('id')->limit(12)->get();
+        $teamMembers = Admin::where('store_id', $store->id)->orderBy('id')->get();
 
         return view('admin', [
             'products' => $products,
@@ -47,9 +49,12 @@ class DashboardController extends Controller
                 'product_limit' => $plans->productLimit($store),
                 'product_count' => $products->count(),
                 'csv_export' => $plans->can($store, 'csv_export'),
+                'custom_domain' => $plans->can($store, 'custom_domain'),
+                'max_admins' => $plans->maxAdmins($store),
             ],
             'plans' => $plans->all(),
             'invoices' => $invoices,
+            'teamMembers' => $teamMembers,
         ]);
     }
 

@@ -82,10 +82,38 @@ Tiga migrasi ini harus selesai:
    php artisan up
    ```
 
-## Pengaturan `.env` baru (opsional)
+## Pengaturan `.env` SaaS & Integrasi Produksi
 
 | Nama | Kegunaan | Bawaan |
 |---|---|---|
 | `PLATFORM_NAME` | Nama platform di landing page dan panel | `WarungLink` |
+| `PLATFORM_DOMAIN` | Domain dasar tautan toko di panel & onboarding | `http://127.0.0.1:8000` |
+| `PLATFORM_TRIAL_DAYS` | Durasi masa percobaan paket Pro untuk toko baru (hari) | `14` |
 | `STORE_DEFAULT_SLUG` | Toko untuk alamat lama tanpa nama toko | toko pertama |
-| `ORDER_LOOKUP_ENABLED` | "Cek pesanan" lewat nomor WhatsApp. Biarkan mati sampai pengiriman kode OTP dibuat | `false` |
+| `ORDER_LOOKUP_ENABLED` | "Cek pesanan" lewat nomor WhatsApp. Aktifkan hanya jika endpoint OTP siap | `false` |
+| `BILLING_GATEWAY` | Gateway langganan: `demo`, `midtrans`, atau `xendit` | `demo` |
+| `BILLING_SANDBOX` | Mode sandbox payment gateway (`true` untuk uji coba, `false` untuk live) | `true` |
+| `BILLING_WEBHOOK_SECRET` | Secret HMAC header `X-Billing-Signature` untuk webhook generik / demo | kosong |
+| `MIDTRANS_SERVER_KEY` | Server Key Midtrans Snap (wajib jika `BILLING_GATEWAY=midtrans`) | kosong |
+| `MIDTRANS_CLIENT_KEY` | Client Key Midtrans Snap (wajib jika `BILLING_GATEWAY=midtrans`) | kosong |
+| `XENDIT_SECRET_KEY` | Secret API Key Xendit Invoice (wajib jika `BILLING_GATEWAY=xendit`) | kosong |
+| `XENDIT_CALLBACK_TOKEN` | Verification Token `X-CALLBACK-TOKEN` Xendit (wajib jika `BILLING_GATEWAY=xendit`) | kosong |
+| `WHATSAPP_OTP_ENDPOINT` | Endpoint HTTP pengirim OTP WhatsApp untuk fitur Cek Pesanan | kosong |
+| `WHATSAPP_OTP_TOKEN` | Bearer token untuk `WHATSAPP_OTP_ENDPOINT` | kosong |
+
+### Cek kesiapan sebelum deploy
+
+Jalankan perintah diagnostik bawaan untuk memastikan environment, migrasi, storage link, email, billing gateway, dan WhatsApp OTP siap:
+
+```bash
+php artisan saas:check
+# Untuk validasi ketat sebelum production (warning dianggap gagal):
+php artisan saas:check --strict
+```
+
+Arahkan webhook payment gateway Anda ke:
+
+- `POST https://domain-anda.com/api/billing/webhook`
+  - **Midtrans**: gunakan Notification URL ini; verifikasi otomatis memakai SHA-512 `signature_key`.
+  - **Xendit**: gunakan Invoice Callback URL ini dengan header `X-CALLBACK-TOKEN`.
+  - **Generik / Demo**: gunakan header `X-Billing-Signature` (HMAC-SHA256 dari `BILLING_WEBHOOK_SECRET`).

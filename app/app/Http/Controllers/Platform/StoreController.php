@@ -132,9 +132,22 @@ class StoreController extends Controller
     public function update(Request $request, Store $store): RedirectResponse
     {
         $planIds = collect($this->plans->all())->pluck('id')->all();
+        $rawDomain = $request->input('custom_domain');
+        if (is_string($rawDomain)) {
+            $cleanDomain = rtrim((string) preg_replace('#^https?://#', '', strtolower(trim($rawDomain))), '/');
+            $request->merge(['custom_domain' => $cleanDomain === '' ? null : $cleanDomain]);
+        }
+
         $data = $request->validate([
             'slug' => StoreProvisioner::slugRules($store),
             'plan' => ['nullable', Rule::in($planIds)],
+            'custom_domain' => [
+                'nullable',
+                'string',
+                'max:120',
+                'regex:/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/i',
+                Rule::unique('stores', 'custom_domain')->ignore($store->id),
+            ],
         ], StoreProvisioner::messages());
 
         $updates = [
@@ -142,6 +155,10 @@ class StoreController extends Controller
             'active' => $request->boolean('active'),
             'show_on_landing' => $request->boolean('show_on_landing'),
         ];
+
+        if (array_key_exists('custom_domain', $data)) {
+            $updates['custom_domain'] = $data['custom_domain'];
+        }
 
         if (! empty($data['plan'])) {
             $updates['plan'] = $data['plan'];

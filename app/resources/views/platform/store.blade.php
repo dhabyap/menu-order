@@ -31,6 +31,16 @@
         @csrf @method('PUT')
         <div class="form-grid">
             <div class="field"><label for="slug">Alamat toko</label><input id="slug" name="slug" required maxlength="60" pattern="[a-z0-9]+(-[a-z0-9]+)*" value="{{ old('slug', $store->slug) }}"><span class="field-hint">Kalau diganti, tautan dan kode QR lama tidak jalan lagi.</span></div>
+            <div class="field"><label for="custom_domain">Custom domain</label><input id="custom_domain" name="custom_domain" maxlength="120" placeholder="order.tokokamu.com" value="{{ old('custom_domain', $store->custom_domain) }}"><span class="field-hint">Kosongkan bila hanya memakai alamat /{slug}.</span></div>
+            <div class="field">
+                <label for="plan">Paket langganan</label>
+                <select id="plan" name="plan">
+                    @foreach($plans as $plan)
+                        <option value="{{ $plan['id'] }}" @selected(old('plan', $store->plan) === $plan['id'])>{{ $plan['name'] }} ({{ $plan['price_label'] }})</option>
+                    @endforeach
+                </select>
+                <span class="field-hint">Paket berbayar otomatis diperpanjang 30 hari dari sekarang bila diubah dari panel platform.</span>
+            </div>
             <div class="field">
                 <label for="plan">Paket langganan</label>
                 <select id="plan" name="plan">

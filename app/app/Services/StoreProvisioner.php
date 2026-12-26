@@ -119,10 +119,15 @@ class StoreProvisioner
         CurrentStore::set($previous);
     }
 
-    public function addAdmin(Store $store, string $email): string
+    public function addAdmin(Store $store, string $email, string $role = Admin::ROLE_OWNER): string
     {
         $password = $this->newPassword();
-        Admin::create(['store_id' => $store->id, 'email' => $email, 'password' => $password]);
+        Admin::create([
+            'store_id' => $store->id,
+            'role' => in_array($role, [Admin::ROLE_OWNER, Admin::ROLE_CASHIER], true) ? $role : Admin::ROLE_OWNER,
+            'email' => $email,
+            'password' => $password,
+        ]);
 
         return $password;
     }

@@ -10,6 +10,7 @@ use App\Support\CurrentStore;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use RuntimeException;
 
 /**
  * Store-side subscription upgrade, invoice creation, and demo payment settlement.
@@ -34,11 +35,17 @@ class BillingController extends Controller
         ]);
 
         $store = CurrentStore::get();
-        $invoice = $this->billing->createInvoice(
-            $store,
-            $data['plan'],
-            $data['payment_method'] ?? 'qris',
-        );
+
+        try {
+            $invoice = $this->billing->createInvoice(
+                $store,
+                $data['plan'],
+                $data['payment_method'] ?? 'qris',
+                $request->user('admin')?->email,
+            );
+        } catch (RuntimeException $e) {
+            return back()->withErrors(['plan' => $e->getMessage()]);
+        }
 
         return redirect('/admin?tab=langganan')->with(
             'success',

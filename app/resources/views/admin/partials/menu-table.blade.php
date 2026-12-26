@@ -34,15 +34,19 @@
                 </td>
                 <td>
                     <div class="row-actions">
-                        <button class="action-button action-edit edit-trigger-button" type="button" aria-expanded="false">Edit</button>
+                        @unless(auth('admin')->user()->isCashier())
+                            <button class="action-button action-edit edit-trigger-button" type="button" aria-expanded="false">Edit</button>
+                        @endunless
                         <form class="inline-form" method="post" action="{{ route('admin.products.toggle', $product->id) }}">
                             @csrf @method('PATCH')
                             <button class="action-button action-stock" type="submit">{{ $product->available ? 'Tandai habis' : 'Aktifkan' }}</button>
                         </form>
-                        <form class="inline-form" method="post" action="{{ route('admin.products.delete', $product->id) }}" onsubmit="return confirm('Hapus menu ini? Tindakan ini tidak dapat dibatalkan.')">
-                            @csrf @method('DELETE')
-                            <button class="action-button action-delete" type="submit" aria-label="Hapus {{ $product->name }}">Hapus</button>
-                        </form>
+                        @unless(auth('admin')->user()->isCashier())
+                            <form class="inline-form" method="post" action="{{ route('admin.products.delete', $product->id) }}" onsubmit="return confirm('Hapus menu ini? Tindakan ini tidak dapat dibatalkan.')">
+                                @csrf @method('DELETE')
+                                <button class="action-button action-delete" type="submit" aria-label="Hapus {{ $product->name }}">Hapus</button>
+                            </form>
+                        @endunless
                     </div>
                 </td>
             </tr>
