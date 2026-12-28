@@ -33,7 +33,7 @@
                 @if(session('success'))
                     <div class="success-message" role="status"><span>✓</span><div>{{ session('success') }}</div></div>
                 @endif
-                <form method="post" action="{{ route('admin.login.post') }}">
+                <form method="post" action="{{ route('admin.login.post', [], false) }}">
                     @csrf
                     <div class="field">
                         <label for="email">Email</label>
